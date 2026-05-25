@@ -1,0 +1,3498 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <script>/* netlify-sw-fix */if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(s){s.unregister();});});}</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>分析报告</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f5f6fa;
+            color: #333;
+            -webkit-font-smoothing: antialiased;
+            max-width: 430px;
+            margin: 0 auto;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* 状态栏 */
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 16px 4px;
+            background-color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .status-bar .time {
+            font-size: 15px;
+            font-weight: 700;
+        }
+        .status-bar .icons {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .status-bar .icons svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* 顶部固定区 */
+        .header-fixed {
+            position: sticky;
+            top: 0;
+            z-index: 200;
+            background: #fff;
+        }
+
+        /* 标题栏 */
+        .header {
+            background-color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 16px 12px;
+            position: relative;
+        }
+        .header-back {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            color: #4a90e2;
+            font-size: 16px;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .header-back svg {
+            width: 20px;
+            height: 20px;
+        }
+        .header-title {
+            font-size: 17px;
+            font-weight: 500;
+            color: #333;
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        .header-right {
+            width: 60px;
+        }
+
+        /* 报告信息 - 蓝色渐变底 */
+        .report-info {
+            background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
+            padding: 14px 16px;
+        }
+        .info-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 12px;
+            margin-bottom: 10px;
+            font-size: 13px;
+            color: #fff;
+        }
+        .info-meta-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .info-meta-item::before {
+            content: '';
+            width: 3px;
+            height: 3px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.5);
+        }
+        .info-meta-item:first-child::before {
+            display: none;
+        }
+        .info-main {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .info-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            min-width: 0;
+        }
+        .info-tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+            border: 1px solid;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .info-tag.homework {
+            color: #fff;
+            border-color: rgba(255,255,255,0.7);
+            background: transparent;
+        }
+        .info-tag.exam {
+            color: #fff;
+            border-color: rgba(255,255,255,0.7);
+            background: transparent;
+        }
+        .info-name {
+            font-size: 15px;
+            font-weight: 600;
+            color: #fff;
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .info-arrow {
+            color: rgba(255,255,255,0.7);
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+        }
+        .info-arrow svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        /* Tab 切换栏 */
+        .tab-bar {
+            display: flex;
+            background-color: #fff;
+            border-bottom: 1px solid #f0f0f0;
+            margin-top: 8px;
+        }
+        .tab-item {
+            flex: 1;
+            text-align: center;
+            padding: 12px 0 10px;
+            font-size: 15px;
+            color: #999;
+            cursor: pointer;
+            position: relative;
+            transition: color 0.2s;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .tab-item.active {
+            color: #4a90e2;
+            font-weight: 600;
+        }
+        .tab-item.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 3px;
+            background-color: #4a90e2;
+            border-radius: 2px;
+        }
+
+        /* Tab 内容面板 */
+        .tab-panel {
+            display: none;
+            padding-bottom: 20px;
+        }
+        .tab-panel.active {
+            display: block;
+        }
+
+        /* 内容区域 */
+        .content {
+            padding: 0 12px;
+        }
+
+        /* 目录导航 */
+        .section-nav {
+            position: fixed;
+            top: -50px;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            background: #fff;
+            border-bottom: 1px solid #f0f0f0;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            opacity: 0;
+            transition: top 0.25s ease, opacity 0.25s ease;
+            max-width: 430px;
+            margin: 0 auto;
+        }
+        .section-nav.visible {
+            top: var(--header-height, 60px);
+            opacity: 1;
+        }
+        .section-nav::-webkit-scrollbar { display: none; }
+        .section-nav-list {
+            display: flex;
+            gap: 0;
+            padding: 0 12px;
+            white-space: nowrap;
+        }
+        .section-nav-item {
+            padding: 10px 14px;
+            font-size: 14px;
+            color: #999;
+            cursor: pointer;
+            position: relative;
+            transition: color 0.2s;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .section-nav-item.active {
+            color: #4a90e2;
+            font-weight: 600;
+        }
+        .section-nav-item.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 24px;
+            height: 2.5px;
+            background-color: #4a90e2;
+            border-radius: 2px;
+        }
+
+        /* 区域标题 */
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin: 20px 0 12px;
+            padding-left: 8px;
+            border-left: 4px solid #4a90e2;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .section-title .badge {
+            font-size: 12px;
+            color: #999;
+            font-weight: 400;
+            border: 1px solid #e0e0e0;
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+
+        /* 顶部筛选栏 */
+        .filter-bar {
+            display: flex;
+            justify-content: center;
+            padding: 12px 40px;
+            background: #fff;
+            position: relative;
+        }
+        .filter-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 16px;
+            color: #333;
+            font-weight: 500;
+            cursor: pointer;
+            padding: 4px 8px;
+        }
+        .filter-item.active {
+            color: #165dff;
+        }
+        .filter-item svg {
+            width: 10px;
+            height: 10px;
+            transition: transform 0.2s;
+        }
+        .filter-item.open svg {
+            transform: rotate(180deg);
+        }
+
+        /* 下拉选项面板 - 默认PC端样式（遮罩层不显示） */
+        .dropdown-overlay {
+            display: none;
+        }
+        .dropdown-panel {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 100%;
+            background: #fff;
+            z-index: 999;
+            display: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            max-height: none;
+            overflow-y: visible;
+        }
+        .dropdown-panel.show {
+            display: block;
+        }
+        /* 移动端样式 */
+        @media (max-width: 430px) {
+        .dropdown-overlay {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.4);
+            z-index: 998;
+            display: none;
+        }
+        .dropdown-overlay.show {
+            display: block;
+        }
+        .dropdown-panel {
+            position: fixed;
+            left: 0;
+            right: 0;
+        }
+        } /* 结束移动端媒体查询 */
+        .dropdown-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            font-size: 16px;
+            color: #333;
+            cursor: pointer;
+            border-bottom: 1px solid #f5f5f5;
+            background: #fff;
+        }
+        .dropdown-item:last-child {
+            border-bottom: none;
+        }
+        .dropdown-item.selected {
+            color: #165dff;
+        }
+        .dropdown-item .check-icon {
+            width: 18px;
+            height: 18px;
+            display: none;
+        }
+        .dropdown-item.selected .check-icon {
+            display: block;
+        }
+
+        /* 作答概览表格 */
+        .overview-section {
+            background: #fff;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 12px;
+        }
+        .overview-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 14px;
+        }
+        .overview-table thead th {
+            padding: 8px 12px;
+            text-align: center;
+            color: #999;
+            font-weight: 500;
+            font-size: 13px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        .overview-table thead th:first-child {
+            text-align: left;
+            padding-left: 0;
+        }
+        .overview-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+        .overview-table tbody td {
+            padding: 10px 12px;
+            text-align: center;
+            border-bottom: 1px solid #f8f8f8;
+        }
+        .overview-table tbody td:first-child {
+            text-align: left;
+            padding-left: 0;
+            color: #666;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        .overview-table .row-value {
+            font-size: 18px;
+            font-weight: 700;
+        }
+        .overview-table .row-value .unit {
+            font-size: 14px;
+            font-weight: 400;
+            color: #999;
+            margin-left: 2px;
+        }
+        .overview-table tbody tr:nth-child(1) .row-value {
+            color: #4a90e2;
+        }
+        .overview-table tbody tr:nth-child(2) .row-value {
+            color: #52c41a;
+        }
+        .overview-table tbody tr:nth-child(3) .row-value {
+            color: #fa8c16;
+        }
+        .diff-value {
+            font-size: 16px;
+            font-weight: 600;
+        }
+        .diff-value.up { color: #52c41a; }
+        .diff-value.down { color: #f5222d; }
+
+        /* 统计卡片网格 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        .stat-card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 14px 12px;
+            text-align: center;
+        }
+        .stat-card.full-width {
+            grid-column: 1 / -1;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 6px;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #333;
+        }
+        .stat-value .unit {
+            font-size: 13px;
+            font-weight: 400;
+            color: #999;
+        }
+        .stat-sub {
+            font-size: 11px;
+            color: #999;
+            margin-top: 4px;
+        }
+        .stat-value.blue { color: #4a90e2; }
+        .stat-value.green { color: #52c41a; }
+        .stat-value.orange { color: #fa8c16; }
+        .stat-value.red { color: #f5222d; }
+
+        /* 概览 - 统一简洁两列表格样式 */
+        .overview-simple {
+            background: #fff;
+            border-radius: 10px;
+            padding: 4px 16px;
+            margin-bottom: 12px;
+        }
+        .overview-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px solid #f5f5f5;
+        }
+        .overview-row:last-child {
+            border-bottom: none;
+        }
+        .overview-label {
+            font-size: 13px;
+            color: #666;
+            font-weight: 400;
+        }
+        .overview-value {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+        }
+        .overview-value .unit {
+            font-size: 12px;
+            font-weight: 400;
+            color: #999;
+            margin-left: 1px;
+        }
+        .overview-value.blue { color: #4a90e2; }
+        .overview-value.green { color: #52c41a; }
+        .overview-value.orange { color: #fa8c16; }
+        .overview-value.red { color: #f5222d; }
+        .diff-value {
+            font-size: 14px;
+            font-weight: 500;
+            margin-left: 8px;
+        }
+        .diff-value.up { color: #52c41a; }
+        .diff-value.down { color: #f5222d; }
+
+        /* 图表区域 */
+        .chart-card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+        .chart-title {
+            font-size: 14px;
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+        .bar-chart {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-around;
+            height: 160px;
+            padding: 0 4px;
+            position: relative;
+        }
+        .bar-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+        }
+        .bar {
+            width: 24px;
+            border-radius: 4px 4px 0 0;
+            position: relative;
+            transition: height 0.3s ease;
+        }
+        .bar.blue { background: linear-gradient(180deg, #4a90e2, #7bb3f0); }
+        .bar.light-blue { background: linear-gradient(180deg, #a8d0fa, #c5e3fc); }
+        .bar.orange { background: linear-gradient(180deg, #fa8c16, #ffc069); }
+        .bar-value {
+            font-size: 11px;
+            color: #666;
+            margin-bottom: 4px;
+            white-space: nowrap;
+        }
+        .bar-label {
+            font-size: 11px;
+            color: #999;
+            margin-top: 6px;
+            text-align: center;
+        }
+        .bar-line {
+            position: absolute;
+            left: 0;
+            right: 0;
+            border-top: 1px dashed #fa8c16;
+            z-index: 1;
+        }
+        .bar-line-label {
+            position: absolute;
+            right: 4px;
+            font-size: 10px;
+            color: #fa8c16;
+            background: #fff;
+            padding: 0 2px;
+        }
+
+        /* 饼图区域 */
+        .distribution-card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 16px;
+        }
+        .pie-chart-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 16px 0;
+        }
+        .pie-chart {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: conic-gradient(
+                #52c41a 0deg 50deg,
+                #4a90e2 50deg 180deg,
+                #fa8c16 180deg 284deg,
+                #f5222d 284deg 360deg
+            );
+            position: relative;
+        }
+        .pie-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90px;
+            height: 90px;
+            background: #fff;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .pie-center .num {
+            font-size: 28px;
+            font-weight: 700;
+            color: #333;
+        }
+        .pie-center .text {
+            font-size: 12px;
+            color: #999;
+        }
+        .pie-legend-bar {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .pie-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            color: #666;
+        }
+        .pie-legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 2px;
+        }
+        .legend-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            margin-top: 0;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .legend-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+        .legend-name {
+            font-size: 14px;
+            color: #333;
+        }
+        .legend-range {
+            font-size: 12px;
+            color: #999;
+        }
+        .legend-count {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        /* 学情分布表格 */
+        .dist-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+        .dist-table thead th {
+            background: #f5f6fa;
+            padding: 8px 6px;
+            text-align: center;
+            font-weight: 500;
+            color: #666;
+            border-bottom: 1px solid #e8e8e8;
+            white-space: nowrap;
+        }
+        .dist-table thead th:first-child {
+            text-align: left;
+            padding-left: 12px;
+        }
+        .dist-table tbody td {
+            padding: 10px 6px;
+            text-align: center;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .dist-table tbody td:first-child {
+            text-align: left;
+            padding-left: 12px;
+        }
+        .dist-table tbody tr.dist-row {
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .dist-table tbody tr.dist-row:hover {
+            background: #fafafa;
+        }
+        .dist-table tbody tr.dist-row.active {
+            background: #f0f7ff;
+        }
+        .dist-grade {
+            font-weight: 400;
+            font-size: 14px;
+            color: #333;
+        }
+        .dist-range {
+            color: #999;
+            font-size: 12px;
+            margin-left: 4px;
+            font-weight: 400;
+        }
+        .dist-expand-icon {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            margin-left: 4px;
+            vertical-align: middle;
+            transition: transform 0.2s;
+            color: #bbb;
+        }
+        .dist-row.active .dist-expand-icon {
+            transform: rotate(180deg);
+        }
+        .dist-count {
+            color: #4a90e2;
+            font-weight: 600;
+        }
+        /* 展开的学生名单 */
+        .student-expand-row {
+            display: none;
+            background: #fafafa;
+        }
+        .student-expand-row.show {
+            display: table-row;
+        }
+        .student-expand-cell {
+            padding: 10px 12px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .student-expand-hd {
+            font-size: 11px;
+            color: #999;
+            margin-bottom: 8px;
+        }
+        .student-expand-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .student-expand-tag {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            background: #fff;
+            color: #4a90e2;
+            border: 1px solid #d6e9ff;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .tag-score {
+            font-size: 11px;
+            color: #999;
+            font-weight: 500;
+        }
+
+        /* 学生标签云 */
+        .student-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid #f0f0f0;
+        }
+        .unmaster-expand-row.show {
+            display: table-row !important;
+        }
+        .unmaster-expand-cell {
+            padding: 10px 12px;
+            background: #fafafa;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .unmaster-expand-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .plain-student-tag {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            background: #fff;
+            color: #666;
+            border: 1px solid #e0e0e0;
+        }
+        .student-tag {
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            background: #f0f7ff;
+            color: #4a90e2;
+            border: 1px solid #d6e9ff;
+        }
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            background: #f0f7ff;
+            color: #4a90e2;
+            border: 1px solid #d6e9ff;
+        }
+        .student-tag.green { background: #f6ffed; color: #52c41a; border-color: #b7eb8f; }
+        .student-tag.orange { background: #fff7e6; color: #fa8c16; border-color: #ffd591; }
+        .student-tag.red { background: #fff1f0; color: #f5222d; border-color: #ffa39e; }
+
+        /* 图表/表格切换 */
+        .toggle-group {
+            display: flex;
+            border: 1px solid #4a90e2;
+            border-radius: 4px;
+            overflow: hidden;
+            font-size: 13px;
+        }
+        .toggle-group .toggle-btn {
+            padding: 4px 12px;
+            background: #fff;
+            color: #4a90e2;
+            cursor: pointer;
+            border: none;
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .toggle-group .toggle-btn.active {
+            background: #4a90e2;
+            color: #fff;
+        }
+        .chart-view {
+            display: block;
+        }
+        .table-view {
+            display: none;
+        }
+
+        /* 试题卡片 */
+        .question-card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 10px;
+        }
+        .question-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        .question-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #333;
+        }
+        .question-type {
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 3px;
+            background: #e6f7ff;
+            color: #1890ff;
+        }
+        .question-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .q-stat {
+            text-align: center;
+        }
+        .q-stat-label {
+            font-size: 11px;
+            color: #999;
+        }
+        .q-stat-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+        }
+        .q-stat-value.up { color: #52c41a; }
+        .q-stat-value.down { color: #f5222d; }
+
+        /* 选项分布条 */
+        .option-bar-wrapper {
+            margin-top: 8px;
+        }
+        .option-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        .option-label {
+            font-size: 13px;
+            color: #666;
+            width: 20px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        .option-progress {
+            flex: 1;
+            height: 16px;
+            background: #f0f0f0;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .option-fill {
+            height: 100%;
+            border-radius: 8px;
+            background: #4a90e2;
+            transition: width 0.3s ease;
+        }
+        .option-fill.correct { background: #52c41a; }
+        .option-fill.wrong { background: #f5222d; }
+        .option-count {
+            font-size: 12px;
+            color: #999;
+            width: 40px;
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        /* 试题列表（可展开） */
+        .question-list {
+            margin-top: 8px;
+        }
+        .question-item {
+            background: #fff;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+        .question-item-hd {
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .question-item-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .question-item-title {
+            font-size: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 4px;
+            color: #333;
+        }
+        .question-item-type {
+            font-size: 10px;
+            padding: 1px 5px;
+            border-radius: 3px;
+            background: #e6f7ff;
+            color: #1890ff;
+            font-weight: 500;
+        }
+        .question-item-type.subjective {
+            background: #f6ffed;
+            color: #52c41a;
+        }
+        .question-item-meta {
+            font-size: 12px;
+            color: #666;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .question-item-kp {
+            font-size: 11px;
+            color: #999;
+            margin-top: 2px;
+        }
+        .question-item-rate {
+            text-align: right;
+            flex-shrink: 0;
+        }
+        .question-item-rate-val {
+            font-size: 18px;
+            font-weight: 700;
+            color: #52c41a;
+        }
+        .question-item-rate-val.low { color: #f5222d; }
+        .question-item-rate-val.mid { color: #fa8c16; }
+        .question-item-rate-label {
+            font-size: 11px;
+            color: #999;
+        }
+        .question-item-arrow {
+            width: 18px;
+            height: 18px;
+            color: #bbb;
+            margin-left: 6px;
+            transition: transform 0.2s;
+            flex-shrink: 0;
+        }
+        .question-item.active .question-item-arrow {
+            transform: rotate(180deg);
+        }
+        .question-item-body {
+            display: none;
+            padding: 0 12px 12px;
+        }
+        .question-item.active .question-item-body {
+            display: block;
+        }
+        .question-item-chart {
+            padding: 0 12px 12px;
+            border-bottom: 1px solid #f5f5f5;
+        }
+        .question-item.active .question-item-chart {
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .answer-dist-title {
+            font-size: 12px;
+            color: #666;
+            font-weight: 500;
+            margin: 10px 0 8px;
+        }
+        .answer-dist-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 5px;
+            font-size: 12px;
+        }
+        .answer-dist-label {
+            width: 26px;
+            text-align: center;
+            font-weight: 600;
+            color: #333;
+            flex-shrink: 0;
+            font-size: 12px;
+        }
+        .answer-dist-label.wide {
+            width: 40px;
+            font-size: 11px;
+        }
+        .answer-dist-bar-wrap {
+            flex: 1;
+            height: 12px;
+            background: #f5f5f5;
+            border-radius: 6px;
+            margin: 0 8px;
+            overflow: hidden;
+            position: relative;
+        }
+        .answer-dist-bar {
+            height: 100%;
+            border-radius: 6px;
+            min-width: 2px;
+        }
+        .answer-dist-bar.correct { background: #52c41a; }
+        .answer-dist-bar.wrong { background: #ff7875; }
+        .answer-dist-bar.partial { background: #faad14; }
+        .answer-dist-count {
+            width: 45px;
+            text-align: right;
+            color: #666;
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+        .wrong-students {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed #e8e8e8;
+        }
+        .wrong-students-title {
+            font-size: 12px;
+            color: #f5222d;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        .wrong-group {
+            margin-bottom: 10px;
+        }
+        .wrong-group-hd {
+            font-size: 11px;
+            color: #666;
+            margin-bottom: 4px;
+            font-weight: 500;
+        }
+        .wrong-group-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+        .wrong-student-tag {
+            font-size: 11px;
+            padding: 2px 8px;
+            background: #fff1f0;
+            color: #f5222d;
+            border: 1px solid #ffa39e;
+            border-radius: 10px;
+        }
+
+        /* 知识点表格 */
+        .knowledge-table-wrapper {
+            background: #fff;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .knowledge-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            table-layout: fixed;
+        }
+        .knowledge-table th {
+            background: #fafafa;
+            padding: 10px 8px;
+            text-align: center;
+            color: #666;
+            font-weight: 500;
+            border-bottom: 1px solid #f0f0f0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .knowledge-table td {
+            padding: 10px 8px;
+            text-align: center;
+            border-bottom: 1px solid #f5f5f5;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .knowledge-table td:first-child {
+            text-align: left;
+            padding-left: 12px;
+            background: #fff;
+            width: 35%;
+        }
+        .knowledge-table th:first-child {
+            background: #fafafa;
+        }
+        .knowledge-name {
+            font-size: 13px;
+            color: #333;
+            white-space: normal;
+            word-break: break-word;
+        }
+        .rate-value {
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .rate-up { color: #52c41a; }
+        .rate-down { color: #f5222d; }
+        .rate-detail {
+            font-size: 11px;
+        }
+        .unmaster-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #ff4d4f;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .detail-btn {
+            padding: 3px 10px;
+            border: 1px solid #4a90e2;
+            color: #4a90e2;
+            background: #fff;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        /* 横向滚动提示 */
+        .scroll-hint {
+            font-size: 11px;
+            color: #999;
+            text-align: center;
+            padding: 6px 0;
+            background: #fff;
+        }
+        .scroll-hint svg {
+            width: 14px;
+            height: 14px;
+            vertical-align: middle;
+            margin-right: 4px;
+        }
+
+        /* 题号得分率对比 */
+        .score-compare-chart {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-around;
+            height: 140px;
+            padding: 0 4px;
+        }
+        .compare-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+        }
+        .compare-bar-group {
+            display: flex;
+            align-items: flex-end;
+            gap: 2px;
+        }
+        .compare-bar {
+            width: 10px;
+            border-radius: 2px 2px 0 0;
+        }
+        .compare-bar.class { background: #4a90e2; }
+        .compare-bar.grade { background: #a8d0fa; }
+        .compare-bar.low { background: #f5222d; }
+        .compare-label {
+            font-size: 10px;
+            color: #999;
+            margin-top: 4px;
+        }
+
+        /* 年级学情特殊样式 */
+        .grade-summary {
+            background: #fff;
+            border-radius: 10px;
+            padding: 16px;
+        }
+        .grade-class-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .grade-class-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+            background: #fafafa;
+            border-radius: 8px;
+        }
+        .grade-class-name {
+            font-size: 14px;
+            font-weight: 500;
+            color: #333;
+        }
+        .grade-class-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .grade-class-score {
+            font-size: 16px;
+            font-weight: 600;
+            color: #4a90e2;
+        }
+        .grade-class-rank {
+            font-size: 12px;
+            color: #999;
+        }
+        .trend-up { color: #52c41a; }
+        .trend-down { color: #f5222d; }
+
+        /* 得分率色块 */
+        .rate-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            min-width: 40px;
+        }
+        .rate-badge.high { background: #d9f7be; color: #389e0d; }
+        .rate-badge.mid { background: #b7eb8f; color: #237804; }
+        .rate-badge.low { background: #ffe58f; color: #d48806; }
+        .rate-badge.verylow { background: #ffccc7; color: #cf1322; }
+
+        /* 得分率图例 */
+        .rate-legend {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .rate-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            color: #666;
+        }
+        .rate-legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+        }
+
+        /* 堆积柱状图 */
+        .stack-bar-chart {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-around;
+            height: 140px;
+            padding: 0 4px;
+        }
+        .stack-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+            max-width: 22px;
+        }
+        .stack-bar {
+            width: 18px;
+            border-radius: 3px 3px 0 0;
+            display: flex;
+            flex-direction: column-reverse;
+            overflow: hidden;
+        }
+        .stack-segment {
+            width: 100%;
+        }
+        .stack-excellent { background: #52c41a; }
+        .stack-good { background: #4a90e2; }
+        .stack-pass { background: #fa8c16; }
+        .stack-fail { background: #f5222d; }
+        .stack-label {
+            font-size: 9px;
+            color: #999;
+            margin-top: 4px;
+            text-align: center;
+            transform: rotate(-45deg);
+            transform-origin: top center;
+            white-space: nowrap;
+        }
+
+        /* 试题对比表格 */
+        .compare-table-wrapper {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            background: #fff;
+            border-radius: 10px;
+            scrollbar-width: thin;
+        }
+        .compare-table-wrapper::-webkit-scrollbar {
+            height: 6px;
+        }
+        .compare-table-wrapper::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 3px;
+        }
+        .compare-table {
+            width: 100%;
+            min-width: 800px;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+        .compare-table tbody tr:first-child td {
+            background: #e8f0fb;
+            font-weight: 600;
+        }
+        .compare-table tbody tr:first-child td:first-child {
+            background: #e8f0fb;
+        }
+        .compare-table th {
+            background: #fafafa;
+            padding: 8px 6px;
+            text-align: center;
+            color: #666;
+            font-weight: 500;
+            border-bottom: 1px solid #f0f0f0;
+            white-space: nowrap;
+        }
+        .compare-table td {
+            padding: 8px 6px;
+            text-align: center;
+            border-bottom: 1px solid #f5f5f5;
+            white-space: nowrap;
+        }
+        .compare-table td:first-child {
+            text-align: left;
+            padding-left: 8px;
+            padding-right: 4px;
+            position: sticky;
+            left: 0;
+            background: #fff;
+            z-index: 10;
+            min-width: 120px;
+            max-width: 140px;
+            font-size: 12px;
+        }
+        .compare-table th:first-child {
+            position: sticky;
+            left: 0;
+            background: #fafafa;
+            z-index: 11;
+            min-width: 120px;
+            max-width: 140px;
+            text-align: left;
+            padding-left: 8px;
+        }
+            min-width: 40px;
+        }
+        /* 极差、标准数列收窄 */
+        .compare-table th:nth-child(7),
+        .compare-table td:nth-child(7) {
+            min-width: 40px;
+            padding: 6px 3px;
+        }
+        .compare-table th:nth-child(8),
+        .compare-table td:nth-child(8) {
+            min-width: 52px;
+            padding: 6px 3px;
+        }
+
+        /* 作答统计 */
+        .answer-stat-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        .answer-stat-label {
+            width: 60px;
+            color: #666;
+            flex-shrink: 0;
+        }
+        .answer-stat-bars {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+        .answer-stat-class {
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        /* 班级对比 - 新样式 */
+        .compare-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .compare-title {
+            font-size: 17px;
+            font-weight: 600;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .compare-title::before {
+            content: '';
+            width: 4px;
+            height: 18px;
+            background: #4a90e2;
+            border-radius: 2px;
+        }
+        .view-toggle {
+            display: flex;
+            border: 1px solid #4a90e2;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .view-toggle-btn {
+            padding: 6px 16px;
+            font-size: 14px;
+            cursor: pointer;
+            background: #fff;
+            color: #4a90e2;
+            border: none;
+            transition: all 0.2s;
+        }
+        .view-toggle-btn.active {
+            background: #4a90e2;
+            color: #fff;
+        }
+        .metric-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .metric-tab {
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            color: #666;
+            background: #f5f5f5;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            white-space: nowrap;
+        }
+        .metric-tab.active {
+            background: #4a90e2;
+            color: #fff;
+        }
+        .rank-table {
+            width: 100%;
+            background: #fff;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .rank-table thead {
+            background: #4a90e2;
+            color: #fff;
+        }
+        .rank-table thead th {
+            padding: 10px 8px;
+            font-size: 13px;
+            font-weight: 500;
+            text-align: center;
+            white-space: nowrap;
+        }
+        .rank-table tbody td {
+            padding: 10px 8px;
+            text-align: center;
+            font-size: 13px;
+            border-bottom: 1px solid #f5f5f5;
+        }
+        .rank-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+        .rank-medal {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            font-size: 12px;
+            font-weight: 600;
+            color: #fff;
+            margin-right: 4px;
+        }
+        .rank-medal.gold { background: #faad14; }
+        .rank-medal.silver { background: #a0a0a0; }
+        .rank-medal.bronze { background: #cd7f32; }
+        .rank-num {
+            color: #999;
+            font-size: 13px;
+        }
+        .view-panel { display: none; }
+        .view-panel.active { display: block; }
+        .bar-chart-horizontal {
+            background: #fff;
+            border-radius: 10px;
+            padding: 16px;
+        }
+        .bar-h-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .bar-h-label {
+            width: 40px;
+            font-size: 12px;
+            color: #666;
+            text-align: right;
+            margin-right: 8px;
+            flex-shrink: 0;
+        }
+        .bar-h-track {
+            flex: 1;
+            height: 20px;
+            background: #f0f0f0;
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+        .bar-h-fill {
+            height: 100%;
+            border-radius: 4px;
+            background: #4a90e2;
+            transition: width 0.5s ease;
+        }
+        .bar-h-value {
+            width: 50px;
+            font-size: 12px;
+            color: #4a90e2;
+            text-align: right;
+            margin-left: 8px;
+            flex-shrink: 0;
+        }
+        .chart-legend {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 12px;
+            font-size: 12px;
+        }
+        .chart-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .chart-legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+        }
+        .chart-legend-dot.blue { background: #4a90e2; }
+        .chart-legend-dot.green { background: #52c41a; width: 3px; height: 14px; border-radius: 1px; }
+        .bar-h-track {
+            position: relative;
+        }
+        .ref-line {
+            position: absolute;
+            top: -4px;
+            bottom: -4px;
+            width: 2px;
+            z-index: 2;
+        }
+        .ref-line.grade-line { background: #52c41a; width: 3px; box-shadow: 0 0 2px rgba(82,196,26,0.5); }
+        .ref-line.overall-line { background: #999; }
+        .ref-line-label {
+            position: absolute;
+            top: -18px;
+            font-size: 10px;
+            color: #999;
+            white-space: nowrap;
+            transform: translateX(-50%);
+        }
+        .metric-tab.hidden { display: none; }
+        .summary-row td {
+            background: #f8f9fa;
+            font-weight: 500;
+        }
+        .hidden {
+            display: none !important;
+        }
+        /* 表头排序 */
+        .rank-table th.sortable {
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+            padding-right: 18px;
+        }
+        .sort-arrows {
+            display: inline-flex;
+            flex-direction: column;
+            position: absolute;
+            right: 4px;
+            top: 50%;
+            transform: translateY(-50%);
+            line-height: 1;
+            font-size: 8px;
+        }
+        .sort-arrow-up,
+        .sort-arrow-down {
+            color: #ccc;
+            height: 10px;
+            display: flex;
+            align-items: center;
+            transition: color 0.2s;
+        }
+        .sort-arrow-up.active {
+            color: #fff;
+        }
+        .sort-arrow-down.active {
+            color: #fff;
+        }
+        .rank-table th.sortable.active {
+            background: #1677ff;
+            color: #fff;
+        }
+        .rank-table th.sortable.active .sort-arrow-up:not(.active),
+        .rank-table th.sortable.active .sort-arrow-down:not(.active) {
+            color: rgba(255,255,255,0.5);
+        }
+
+        /* 应答情况对比 tab 样式 */
+        .compare-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .compare-tab {
+            padding: 6px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #666;
+            background: #f5f5f5;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+        }
+        .compare-tab.active {
+            background: #4a90e2;
+            color: #fff;
+        }
+        .compare-panel {
+            display: none;
+        }
+        .compare-panel.active {
+            display: block;
+        }
+        .red-font {
+            color: #f5222d !important;
+            font-weight: 600;
+        }
+
+
+        /* 目录导航 */
+        .section-nav {
+            position: fixed;
+            top: -50px;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            background: #fff;
+            border-bottom: 1px solid #f0f0f0;
+            overflow-x: auto;
+            scrollbar-width: none;
+            opacity: 0;
+            transition: top 0.25s ease, opacity 0.25s ease;
+            max-width: 430px;
+            margin: 0 auto;
+        }
+        .section-nav.visible {
+            top: var(--header-height, 60px);
+            opacity: 1;
+        }
+        .section-nav-list {
+            display: flex;
+            gap: 0;
+            padding: 0 12px;
+            min-width: max-content;
+        }
+        .section-nav-item {
+            padding: 12px 12px;
+            font-size: 14px;
+            color: #666;
+            white-space: nowrap;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: color 0.2s, border-bottom-color 0.2s;
+            flex-shrink: 0;
+        }
+        .section-nav-item.active {
+            color: #4a90e2;
+            border-bottom-color: #4a90e2;
+            font-weight: 500;
+        }
+        .section-nav::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body>
+
+    <!-- 顶部固定区：状态栏 + 标题栏 -->
+    <div class="header-fixed">
+        <div class="status-bar">
+            <span class="time">08:47</span>
+            <div class="icons">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <rect x="2" y="14" width="3" height="6" rx="1"/>
+                    <rect x="7" y="10" width="3" height="10" rx="1"/>
+                    <rect x="12" y="6" width="3" height="14" rx="1"/>
+                    <rect x="17" y="2" width="3" height="18" rx="1" opacity="0.3"/>
+                </svg>
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 3C7.46 3 3.34 4.78.29 7.67c-.39.37-.39 1.01 0 1.39l2.01 2.01c.37.37.99.39 1.38.03C5.55 9.28 8.64 8 12 8s6.45 1.28 8.32 3.1c.39.36 1.01.34 1.38-.03l2.01-2.01c.39-.39.39-1.02 0-1.39C20.66 4.78 16.54 3 12 3zm0 6c-2.97 0-5.65 1.2-7.6 3.14-.37.37-.37.98 0 1.35l2.01 2.01c.36.36.97.38 1.35.05C8.87 14.55 10.37 14 12 14s3.13.55 4.24 1.55c.38.33.99.31 1.35-.05l2.01-2.01c.37-.37.37-.98 0-1.35C17.65 10.2 14.97 9 12 9zm0 6c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+                </svg>
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <rect x="2" y="6" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                    <rect x="4" y="8" width="14" height="8" rx="1"/>
+                    <rect x="20" y="9" width="2" height="6" rx="1"/>
+                </svg>
+            </div>
+        </div>
+
+        <div class="header">
+            <a href="报告列表.html?tab=homework" class="header-back">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M15 18l-6-6 6-6"/>
+                </svg>
+            </a>
+            <div class="header-title">分析报告</div>
+            <div class="header-right"></div>
+        </div>
+    </div>
+
+    <!-- 报告信息 -->
+    <div class="report-info">
+        <div class="info-meta">
+            <span class="info-meta-item">2026-05-13</span>
+            <span class="info-meta-item">2025级</span>
+            <span class="info-meta-item">01、02、03、04班</span>
+            <span class="info-meta-item">数学</span>
+        </div>
+        <div class="info-main">
+            <div class="info-left">
+                <span class="info-tag homework">日常作业</span>
+                <span class="info-name">【数学】二次函数习题</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab 切换栏 (已去掉，改为筛选器内年级选项) -->
+
+        <!-- 顶部筛选栏 -->
+        <div class="filter-bar">
+            <span class="filter-item active" id="classFilterTrigger" onclick="toggleFilter()">
+                <span id="classFilterLabel">03</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+            </span>
+            <!-- 下拉面板 -->
+            <div class="dropdown-panel" id="filterPanel">
+                <div class="dropdown-item" onclick="selectFilter('年级', this)">
+                    <span>年级</span>
+                    <svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="#165dff" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg>
+                </div>
+                <div class="dropdown-item" onclick="selectFilter('01班', this)">
+                    <span>01</span>
+                    <svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="#165dff" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg>
+                </div>
+                <div class="dropdown-item" onclick="selectFilter('02班', this)">
+                    <span>02</span>
+                    <svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="#165dff" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg>
+                </div>
+                <div class="dropdown-item selected" onclick="selectFilter('03班', this)">
+                    <span>03</span>
+                    <svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="#165dff" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg>
+                </div>
+                <div class="dropdown-item" onclick="selectFilter('04班', this)">
+                    <span>04</span>
+                    <svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="#165dff" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- 筛选遮罩 -->
+        <div class="dropdown-overlay" id="filterOverlay" onclick="closeFilter()"></div>
+
+    <!-- ===== 班级学情面板 ===== -->
+    <div id="class-panel" class="tab-panel active">
+        <div class="content">
+
+            <!-- 目录导航 -->
+            <div class="section-nav" id="class-nav">
+                <div class="section-nav-list">
+                    <div class="section-nav-item active" onclick="scrollToSection('section-overview', this)">平均分对比</div>
+                    <div class="section-nav-item" onclick="scrollToSection('section-distribution', this)">学情分布</div>
+                    <div class="section-nav-item" onclick="scrollToSection('section-questions', this)">试题分析</div>
+                    <div class="section-nav-item" onclick="scrollToSection('section-knowledge', this)">知识点分析</div>
+                </div>
+            </div>
+
+            <!-- 作答概览 -->
+            <div class="section-title" id="section-overview">
+                平均分对比
+            </div>
+
+            <!-- 各班平均分对比 -->
+            <div class="chart-card" style="margin-top:12px;">
+                    <svg viewBox="0 0 360 210" style="width:100%;display:block;" id="class-compare-chart">
+                        <!-- 网格线 (Y=50~90) -->
+                        <line x1="40" y1="180" x2="340" y2="180" stroke="#f0f0f0" stroke-width="1"/>
+                        <line x1="40" y1="140" x2="340" y2="140" stroke="#f0f0f0" stroke-width="1"/>
+                        <line x1="40" y1="100" x2="340" y2="100" stroke="#f0f0f0" stroke-width="1"/>
+                        <line x1="40" y1="60"  x2="340" y2="60"  stroke="#f0f0f0" stroke-width="1"/>
+                        <line x1="40" y1="20"  x2="340" y2="20"  stroke="#f0f0f0" stroke-width="1"/>
+
+                        <!-- Y轴标签 -->
+                        <text x="32" y="184" text-anchor="end" font-size="10" fill="#999">50</text>
+                        <text x="32" y="144" text-anchor="end" font-size="10" fill="#999">60</text>
+                        <text x="32" y="104" text-anchor="end" font-size="10" fill="#999">70</text>
+                        <text x="32" y="64"  text-anchor="end" font-size="10" fill="#999">80</text>
+                        <text x="32" y="24"  text-anchor="end" font-size="10" fill="#999">90</text>
+
+                        <!-- 年级均值虚线 (71.2分 -> y=104.4) -->
+                        <line x1="40" y1="105" x2="340" y2="105" stroke="#fa8c16" stroke-width="1.5" stroke-dasharray="5,4"/>
+                        <text x="332" y="102" text-anchor="end" font-size="9" fill="#fa8c16">年级均值 71.2分</text>
+
+                        <!-- 各班柱状 -->
+                        <!-- 01班 72.1分 -> y=98.2, height=81.8 -->
+                        <rect x="60" y="98" width="34" height="82" rx="4" fill="#a8d0fa"/>
+                        <text x="77" y="92" text-anchor="middle" font-size="11" font-weight="600" fill="#333">72.1</text>
+                        <text x="77" y="198" text-anchor="middle" font-size="11" fill="#666">01班</text>
+
+                        <!-- 02班 70.5分 -> y=106, height=74 -->
+                        <rect x="130" y="106" width="34" height="74" rx="4" fill="#a8d0fa"/>
+                        <text x="147" y="100" text-anchor="middle" font-size="11" font-weight="600" fill="#333">70.5</text>
+                        <text x="147" y="198" text-anchor="middle" font-size="11" fill="#666">02班</text>
+
+                        <!-- 03班(本班) 68.5分 -> y=116, height=64, 蓝色强调 -->
+                        <rect x="200" y="116" width="34" height="64" rx="4" fill="#4a90e2"/>
+                        <text x="217" y="110" text-anchor="middle" font-size="11" font-weight="600" fill="#333">68.5</text>
+                        <text x="217" y="198" text-anchor="middle" font-size="11" fill="#333">03班</text>
+
+                        <!-- 04班 73.8分 -> y=90.8, height=89.2 -->
+                        <rect x="270" y="91" width="34" height="89" rx="4" fill="#a8d0fa"/>
+                        <text x="287" y="85" text-anchor="middle" font-size="11" font-weight="600" fill="#333">73.8</text>
+                        <text x="287" y="198" text-anchor="middle" font-size="11" fill="#666">04班</text>
+
+                        <!-- 图例：年级均值 -->
+                        <line x1="275" y1="8" x2="305" y2="8" stroke="#fa8c16" stroke-width="1.5" stroke-dasharray="5,3"/>
+                        <text x="310" y="12" font-size="10" fill="#666">年级均值</text>
+                    </svg>
+                </div>
+        
+        <!-- 学情分布 -->
+            <div class="section-title" id="section-distribution">
+                学情分布
+                <div class="toggle-group">
+                    <button class="toggle-btn" onclick="toggleDistView('table', this)">表</button>
+                    <button class="toggle-btn active" onclick="toggleDistView('chart', this)">图</button>
+                </div>
+            </div>
+            <div class="distribution-card">
+                <div class="chart-view" id="dist-chart-view">
+                    <svg viewBox="0 0 365 220" style="width:100%;display:block;">
+                        <!-- 扇形：优秀 6人 (0°→51.43°) -->
+                        <path d="M155,110 L155,40 A70,70 0 0,1 209.7,65.3 Z" fill="#52c41a"/>
+                        <!-- 扇形：良好 15人 (51.43°→180°) -->
+                        <path d="M155,110 L209.7,65.3 A70,70 0 0,1 155,180 Z" fill="#4a90e2"/>
+                        <!-- 扇形：合格 12人 (180°→282.86°) -->
+                        <path d="M155,110 L155,180 A70,70 0 0,1 84.8,91.1 Z" fill="#fa8c16"/>
+                        <!-- 扇形：待合格 9人 (282.86°→360°) -->
+                        <path d="M155,110 L84.8,91.1 A70,70 0 0,1 155,40 Z" fill="#f5222d"/>
+
+                        <!-- 中心白色圆 -->
+                        <circle cx="155" cy="110" r="44" fill="#fff"/>
+                        <text x="155" y="105" text-anchor="middle" font-size="22" font-weight="700" fill="#333">42</text>
+                        <text x="155" y="122" text-anchor="middle" font-size="11" fill="#999">已提交</text>
+
+                        <!-- 引导线：优秀 -->
+                        <polyline points="185.4,48.1 205,30 240,30" fill="none" stroke="#bbb" stroke-width="0.5" stroke-dasharray="3,3"/>
+                        <circle cx="185.4" cy="48.1" r="1.5" fill="#52c41a"/>
+                        <text x="242" y="34" font-size="12" fill="#666">优秀:6人 14.3%</text>
+
+                        <!-- 引导线：良好 -->
+                        <polyline points="218.2,141.8 245,155 270,155" fill="none" stroke="#bbb" stroke-width="0.5" stroke-dasharray="3,3"/>
+                        <circle cx="218.2" cy="141.8" r="1.5" fill="#4a90e2"/>
+                        <text x="242" y="159" font-size="12" fill="#666">良好:15人 35.7%</text>
+
+                        <!-- 引导线：合格 -->
+                        <polyline points="100.6,152.2 85,170 55,170" fill="none" stroke="#bbb" stroke-width="0.5" stroke-dasharray="3,3"/>
+                        <circle cx="100.6" cy="152.2" r="1.5" fill="#fa8c16"/>
+                        <text x="10" y="174" font-size="12" fill="#666">合格:12人 28.6%</text>
+
+                        <!-- 引导线：待合格 -->
+                        <polyline points="93.5,54.9 80,35 50,35" fill="none" stroke="#bbb" stroke-width="0.5" stroke-dasharray="3,3"/>
+                        <circle cx="93.5" cy="54.9" r="1.5" fill="#f5222d"/>
+                        <text x="10" y="39" font-size="12" fill="#666">待合格:9人 21.4%</text>
+                    </svg>
+                </div>
+                <div class="table-view" id="dist-table-view" style="display:none;">
+                    <table class="dist-table">
+                        <thead>
+                            <tr>
+                                <th>等级</th>
+                                <th>人数</th>
+                                <th>班级占比</th>
+                                <th>年级占比</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="dist-row" onclick="toggleStudents(this)">
+                                <td>
+                                    <span class="dist-grade">优秀</span>
+                                    <span class="dist-range">[90%, 100%]</span>
+                                    <svg class="dist-expand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+                                </td>
+                                <td class="dist-count">6人</td>
+                                <td>14.3%</td>
+                                <td>12.8%</td>
+                            </tr>
+                            <tr class="student-expand-row">
+                                <td colspan="4" class="student-expand-cell">
+                                    <div class="student-expand-hd">该等级学生名单（6人）</div>
+                                    <div class="student-expand-list">
+                                        <a class="student-expand-tag" href="学生学情.html">陈雨桐<span class="tag-score">97</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">李明轩<span class="tag-score">95</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">王思琪<span class="tag-score">94</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">张子涵<span class="tag-score">93</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">刘佳怡<span class="tag-score">91</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">周浩然<span class="tag-score">90</span></a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr class="dist-row" onclick="toggleStudents(this)">
+                                <td>
+                                    <span class="dist-grade">良好</span>
+                                    <span class="dist-range">[80%, 90%)</span>
+                                    <svg class="dist-expand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+                                </td>
+                                <td class="dist-count">15人</td>
+                                <td>35.7%</td>
+                                <td>32.5%</td>
+                            </tr>
+                            <tr class="student-expand-row">
+                                <td colspan="4" class="student-expand-cell">
+                                    <div class="student-expand-hd">该等级学生名单（15人）</div>
+                                    <div class="student-expand-list">
+                                        <a class="student-expand-tag" href="学生学情.html">赵文博<span class="tag-score">89</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">孙晓燕<span class="tag-score">88</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">吴俊杰<span class="tag-score">87</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">郑雅文<span class="tag-score">87</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">钱思远<span class="tag-score">86</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">冯诗涵<span class="tag-score">85</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">许嘉诚<span class="tag-score">85</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">韩雨萱<span class="tag-score">84</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">曹宇航<span class="tag-score">83</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">彭欣怡<span class="tag-score">83</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">于海涛<span class="tag-score">82</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">董梦琪<span class="tag-score">81</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">袁志强<span class="tag-score">81</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">蒋丽娜<span class="tag-score">80</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">蔡俊豪<span class="tag-score">80</span></a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr class="dist-row" onclick="toggleStudents(this)">
+                                <td>
+                                    <span class="dist-grade">合格</span>
+                                    <span class="dist-range">[60%, 80%)</span>
+                                    <svg class="dist-expand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+                                </td>
+                                <td class="dist-count">12人</td>
+                                <td>28.6%</td>
+                                <td>30.2%</td>
+                            </tr>
+                            <tr class="student-expand-row">
+                                <td colspan="4" class="student-expand-cell">
+                                    <div class="student-expand-hd">该等级学生名单（12人）</div>
+                                    <div class="student-expand-list">
+                                        <a class="student-expand-tag" href="学生学情.html">沈佳慧<span class="tag-score">79</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">姜浩然<span class="tag-score">77</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">范雨桐<span class="tag-score">76</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">方志强<span class="tag-score">75</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">石晓燕<span class="tag-score">74</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">韦文博<span class="tag-score">73</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">贾俊杰<span class="tag-score">72</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">夏雅文<span class="tag-score">70</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">丁思远<span class="tag-score">68</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">卢诗涵<span class="tag-score">66</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">姚嘉诚<span class="tag-score">64</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">潘雨萱<span class="tag-score">61</span></a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr class="dist-row" onclick="toggleStudents(this)">
+                                <td>
+                                    <span class="dist-grade">待合格</span>
+                                    <span class="dist-range">[0%, 60%)</span>
+                                    <svg class="dist-expand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+                                </td>
+                                <td class="dist-count">9人</td>
+                                <td>21.4%</td>
+                                <td>24.5%</td>
+                            </tr>
+                            <tr class="student-expand-row">
+                                <td colspan="4" class="student-expand-cell">
+                                    <div class="student-expand-hd">该等级学生名单（9人）</div>
+                                    <div class="student-expand-list">
+                                        <a class="student-expand-tag" href="学生学情.html">崔宇航<span class="tag-score">58</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">薛欣怡<span class="tag-score">55</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">魏海涛<span class="tag-score">53</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">侯梦琪<span class="tag-score">51</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">雷志强<span class="tag-score">48</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">熊丽娜<span class="tag-score">45</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">金俊豪<span class="tag-score">42</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">郝佳慧<span class="tag-score">38</span></a>
+                                        <a class="student-expand-tag" href="学生学情.html">孔浩然<span class="tag-score">31</span></a>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 试题分析 -->
+            <div class="section-title" id="section-questions" style="justify-content:space-between;">
+                <span>试题分析</span>
+                <span style="display:flex;align-items:center;gap:4px;margin-left:auto;">
+                    <span style="font-size:13px;color:#666;">对比：</span>
+                    <select class="filter-select" id="questionFilter" onchange="switchQuestionCompare(this.value)" style="width:auto;min-width:80px;padding:4px 24px 4px 10px;font-size:13px;background-position:right 8px center;background-size:12px;">
+                    <option value="年级">年级</option>
+                    <option value="01班">01班</option>
+                    <option value="02班">02班</option>
+                    <option value="04班">04班</option>
+                </select>
+            </div>
+            <div class="knowledge-table-wrapper">
+                <table class="knowledge-table" style="text-align:center;" id="questionTable">
+                    <thead>
+                        <tr>
+                            <th style="text-align:center;">题号</th>
+                            <th>题型</th>
+                            <th>本班得分率</th>
+                            <th id="questionCompareHeader">年级得分率</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr data-class="91.2" data-grade="88.5" data-class01="89.6" data-class02="87.6" data-class04="91.7">
+                            <td>第1题</td>
+                            <td>选择题</td>
+                            <td><div class="rate-value class-rate">91.2%</div></td>
+                            <td><div class="rate-value compare-rate">88.5%</div></td>
+                        </tr>
+                        <tr data-class="85.7" data-grade="82.0" data-class01="83.0" data-class02="81.2" data-class04="85.0">
+                            <td>第2题</td>
+                            <td>选择题</td>
+                            <td><div class="rate-value class-rate">85.7%</div></td>
+                            <td><div class="rate-value compare-rate">82.0%</div></td>
+                        </tr>
+                        <tr data-class="78.6" data-grade="76.3" data-class01="77.3" data-class02="75.5" data-class04="79.1">
+                            <td>第3题</td>
+                            <td>选择题</td>
+                            <td><div class="rate-value class-rate">78.6%</div></td>
+                            <td><div class="rate-value compare-rate">76.3%</div></td>
+                        </tr>
+                        <tr data-class="83.4" data-grade="80.1" data-class01="81.1" data-class02="79.3" data-class04="83.0">
+                            <td>第4题</td>
+                            <td>选择题</td>
+                            <td><div class="rate-value class-rate">83.4%</div></td>
+                            <td><div class="rate-value compare-rate">80.1%</div></td>
+                        </tr>
+                        <tr data-class="72.5" data-grade="69.8" data-class01="70.7" data-class02="69.1" data-class04="72.3">
+                            <td>第5题</td>
+                            <td>填空题</td>
+                            <td><div class="rate-value class-rate">72.5%</div></td>
+                            <td><div class="rate-value compare-rate">69.8%</div></td>
+                        </tr>
+                        <tr data-class="88.0" data-grade="85.2" data-class01="86.3" data-class02="84.4" data-class04="88.3">
+                            <td>第6题</td>
+                            <td>填空题</td>
+                            <td><div class="rate-value class-rate">88.0%</div></td>
+                            <td><div class="rate-value compare-rate">85.2%</div></td>
+                        </tr>
+                        <tr data-class="58.3" data-grade="60.5" data-class01="61.3" data-class02="59.9" data-class04="62.7">
+                            <td>第7题</td>
+                            <td>填空题</td>
+                            <td><div class="rate-value class-rate">58.3%</div></td>
+                            <td><div class="rate-value compare-rate">60.5%</div></td>
+                        </tr>
+                        <tr data-class="90.1" data-grade="87.6" data-class01="88.7" data-class02="86.7" data-class04="90.8">
+                            <td>第8题</td>
+                            <td>选择题</td>
+                            <td><div class="rate-value class-rate">90.1%</div></td>
+                            <td><div class="rate-value compare-rate">87.6%</div></td>
+                        </tr>
+                        <tr data-class="45.2" data-grade="52.8" data-class01="53.5" data-class02="52.3" data-class04="54.7">
+                            <td>第9题</td>
+                            <td>解答题</td>
+                            <td><div class="rate-value class-rate">45.2%</div></td>
+                            <td><div class="rate-value compare-rate">52.8%</div></td>
+                        </tr>
+                        <tr data-class="32.1" data-grade="44.5" data-class01="45.1" data-class02="44.1" data-class04="46.1">
+                            <td>第10题</td>
+                            <td>解答题</td>
+                            <td><div class="rate-value class-rate">32.1%</div></td>
+                            <td><div class="rate-value compare-rate">44.5%</div></td>
+                        </tr>
+                        <tr data-class="41.3" data-grade="48.6" data-class01="49.2" data-class02="48.1" data-class04="50.4">
+                            <td>第11题</td>
+                            <td>解答题</td>
+                            <td><div class="rate-value class-rate">41.3%</div></td>
+                            <td><div class="rate-value compare-rate">48.6%</div></td>
+                        </tr>
+                        <tr data-class="68.9" data-grade="62.4" data-class01="63.2" data-class02="61.8" data-class04="64.7">
+                            <td>第12题</td>
+                            <td>解答题</td>
+                            <td><div class="rate-value class-rate">68.9%</div></td>
+                            <td><div class="rate-value compare-rate">62.4%</div></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+<!-- 知识点分析 -->
+            <div class="section-title" id="section-knowledge" style="justify-content:space-between;">
+                <span>知识点分析</span>
+                <span style="display:flex;align-items:center;gap:4px;margin-left:auto;">
+                    <span style="font-size:13px;color:#666;">对比：</span>
+                    <select class="filter-select" id="knowledgeFilter" onchange="switchKnowledgeCompare(this.value)" style="width:auto;min-width:80px;padding:4px 24px 4px 10px;font-size:13px;background-position:right 8px center;background-size:12px;">
+                    <option value="年级">年级</option>
+                    <option value="01班">01班</option>
+                    <option value="02班">02班</option>
+                    <option value="04班">04班</option>
+                </select>
+            </div>
+            <div class="knowledge-table-wrapper">
+                <table class="knowledge-table" id="knowledgeTable">
+                    <thead>
+                        <tr>
+                            <th>知识点名称</th>
+                            <th>本班得分率</th>
+                            <th id="knowledgeCompareHeader">年级得分率</th>
+                            <th>未掌握</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr data-class="88.0" data-grade="86.0" data-class01="87.4" data-class02="85.8" data-class04="88.5">
+                            <td>
+                                <div class="knowledge-name">集合的运算<br>(交集、并集、补集)</div>
+                                <div style="font-size:11px;color:#999;margin-top:2px;">1、2</div>
+                            </td>
+                            <td>
+                                <div class="rate-value class-rate">88.0%</div>
+                            </td>
+                            <td>
+                                <div class="rate-value compare-rate">86.0%</div>
+                            </td>
+                            <td><span style="color:#4a90e2;font-weight:600;cursor:pointer;" onclick="toggleUnmaster(this)" data-students="李明,王芳,赵强,陈丽,刘伟" data-qnums="1、2">5</span></td>
+                        </tr>
+                        <tr class="unmaster-expand-row" style="display:none;">
+                            <td colspan="4" class="unmaster-expand-cell">
+                                <div class="unmaster-expand-list">
+                                    <span class="plain-student-tag">李明</span>
+                                    <span class="plain-student-tag">王芳</span>
+                                    <span class="plain-student-tag">赵强</span>
+                                    <span class="plain-student-tag">陈丽</span>
+                                    <span class="plain-student-tag">刘伟</span>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr data-class="78.6" data-grade="76.3" data-class01="77.5" data-class02="76.0" data-class04="79.1">
+                            <td>
+                                <div class="knowledge-name">三角函数与诱导公式</div>
+                                <div style="font-size:11px;color:#999;margin-top:2px;">3</div>
+                            </td>
+                            <td>
+                                <div class="rate-value class-rate">78.6%</div>
+                            </td>
+                            <td>
+                                <div class="rate-value compare-rate">76.3%</div>
+                            </td>
+                            <td><span style="color:#4a90e2;font-weight:600;cursor:pointer;" onclick="toggleUnmaster(this)" data-students="李明,赵强,刘伟,马超" data-qnums="3">9</span></td>
+                        </tr>
+                        <tr class="unmaster-expand-row" style="display:none;">
+                            <td colspan="4" class="unmaster-expand-cell">
+                                <div class="unmaster-expand-list">
+                                    <span class="plain-student-tag">李明</span>
+                                    <span class="plain-student-tag">赵强</span>
+                                    <span class="plain-student-tag">刘伟</span>
+                                    <span class="plain-student-tag">马超</span>
+                                    <span class="plain-student-tag">周杰</span>
+                                    <span class="plain-student-tag">吴敏</span>
+                                    <span class="plain-student-tag">孙丽华</span>
+                                    <span class="plain-student-tag">罗丽</span>
+                                    <span class="plain-student-tag">谢强</span>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr data-class="52.3" data-grade="68.0" data-class01="66.5" data-class02="65.8" data-class04="69.2">
+                            <td>
+                                <div class="knowledge-name">函数单调性与奇偶性</div>
+                                <div style="font-size:11px;color:#999;margin-top:2px;">4、5</div>
+                            </td>
+                            <td>
+                                <div class="rate-value class-rate">52.3%</div>
+                            </td>
+                            <td>
+                                <div class="rate-value compare-rate">68.0%</div>
+                            </td>
+                            <td><span style="color:#4a90e2;font-weight:600;cursor:pointer;" onclick="toggleUnmaster(this)" data-students="吴敏,郑波,孙丽华,朱军,马超,胡伟,林芳,何强,罗丽,高伟,黄芳,谢强,唐丽,韩伟" data-qnums="4、5">14</span></td>
+                        </tr>
+                        <tr class="unmaster-expand-row" style="display:none;">
+                            <td colspan="4" class="unmaster-expand-cell">
+                                <div class="unmaster-expand-list">
+                                    <span class="plain-student-tag">吴敏</span>
+                                    <span class="plain-student-tag">郑波</span>
+                                    <span class="plain-student-tag">孙丽华</span>
+                                    <span class="plain-student-tag">朱军</span>
+                                    <span class="plain-student-tag">马超</span>
+                                    <span class="plain-student-tag">胡伟</span>
+                                    <span class="plain-student-tag">林芳</span>
+                                    <span class="plain-student-tag">何强</span>
+                                    <span class="plain-student-tag">罗丽</span>
+                                    <span class="plain-student-tag">高伟</span>
+                                    <span class="plain-student-tag">黄芳</span>
+                                    <span class="plain-student-tag">谢强</span>
+                                    <span class="plain-student-tag">唐丽</span>
+                                    <span class="plain-student-tag">韩伟</span>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr data-class="88.0" data-grade="85.2" data-class01="86.1" data-class02="84.8" data-class04="88.3">
+                            <td>
+                                <div class="knowledge-name">数列与求和</div>
+                                <div style="font-size:11px;color:#999;margin-top:2px;">6</div>
+                            </td>
+                            <td>
+                                <div class="rate-value class-rate">88.0%</div>
+                            </td>
+                            <td>
+                                <div class="rate-value compare-rate">85.2%</div>
+                            </td>
+                            <td><span style="color:#4a90e2;font-weight:600;cursor:pointer;" onclick="toggleUnmaster(this)" data-students="王芳,赵强,陈丽" data-qnums="6">5</span></td>
+                        </tr>
+                        <tr class="unmaster-expand-row" style="display:none;">
+                            <td colspan="4" class="unmaster-expand-cell">
+                                <div class="unmaster-expand-list">
+                                    <span class="plain-student-tag">王芳</span>
+                                    <span class="plain-student-tag">赵强</span>
+                                    <span class="plain-student-tag">陈丽</span>
+                                    <span class="plain-student-tag">李明</span>
+                                    <span class="plain-student-tag">胡伟</span>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr data-class="58.3" data-grade="60.5" data-class01="59.8" data-class02="58.9" data-class04="61.2">
+                            <td>
+                                <div class="knowledge-name">基本不等式</div>
+                                <div style="font-size:11px;color:#999;margin-top:2px;">7</div>
+                            </td>
+                            <td>
+                                <div class="rate-value class-rate">58.3%</div>
+                            </td>
+                            <td>
+                                <div class="rate-value compare-rate">60.5%</div>
+                            </td>
+                            <td><span style="color:#4a90e2;font-weight:600;cursor:pointer;" onclick="toggleUnmaster(this)" data-students="李明,王芳,赵强,陈丽,刘伟,张秀英,周杰,吴敏,郑波,林芳,罗丽,高伟,黄芳,谢强,唐丽,韩伟,何强" data-qnums="7">17</span></td>
+                        </tr>
+                        <tr class="unmaster-expand-row" style="display:none;">
+                            <td colspan="4" class="unmaster-expand-cell">
+                                <div class="unmaster-expand-list">
+                                    <span class="plain-student-tag">李明</span>
+                                    <span class="plain-student-tag">王芳</span>
+                                    <span class="plain-student-tag">赵强</span>
+                                    <span class="plain-student-tag">陈丽</span>
+                                    <span class="plain-student-tag">刘伟</span>
+                                    <span class="plain-student-tag">张秀英</span>
+                                    <span class="plain-student-tag">周杰</span>
+                                    <span class="plain-student-tag">吴敏</span>
+                                    <span class="plain-student-tag">郑波</span>
+                                    <span class="plain-student-tag">林芳</span>
+                                    <span class="plain-student-tag">罗丽</span>
+                                    <span class="plain-student-tag">高伟</span>
+                                    <span class="plain-student-tag">黄芳</span>
+                                    <span class="plain-student-tag">谢强</span>
+                                    <span class="plain-student-tag">唐丽</span>
+                                    <span class="plain-student-tag">韩伟</span>
+                                    <span class="plain-student-tag">何强</span>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr data-class="90.1" data-grade="87.6" data-class01="88.3" data-class02="87.1" data-class04="90.5">
+                            <td>
+                                <div class="knowledge-name">解析几何</div>
+                                <div style="font-size:11px;color:#999;margin-top:2px;">8</div>
+                            </td>
+                            <td>
+                                <div class="rate-value class-rate">90.1%</div>
+                            </td>
+                            <td>
+                                <div class="rate-value compare-rate">87.6%</div>
+                            </td>
+                            <td><span style="color:#4a90e2;font-weight:600;cursor:pointer;" onclick="toggleUnmaster(this)" data-students="李明,王芳,赵强" data-qnums="8">4</span></td>
+                        </tr>
+                        <tr class="unmaster-expand-row" style="display:none;">
+                            <td colspan="4" class="unmaster-expand-cell">
+                                <div class="unmaster-expand-list">
+                                    <span class="plain-student-tag">李明</span>
+                                    <span class="plain-student-tag">王芳</span>
+                                    <span class="plain-student-tag">赵强</span>
+                                    <span class="plain-student-tag">刘伟</span>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr data-class="38.7" data-grade="44.5" data-class01="43.8" data-class02="43.2" data-class04="45.1">
+                            <td>
+                                <div class="knowledge-name">导数与微分</div>
+                                <div style="font-size:11px;color:#999;margin-top:2px;">9、10</div>
+                            </td>
+                            <td>
+                                <div class="rate-value class-rate">38.7%</div>
+                            </td>
+                            <td>
+                                <div class="rate-value compare-rate">44.5%</div>
+                            </td>
+                            <td><span style="color:#4a90e2;font-weight:600;cursor:pointer;" onclick="toggleUnmaster(this)" data-students="李明,王芳,赵强,陈丽,刘伟,张秀英,周杰,吴敏,郑波,孙丽华,朱军,马超,胡伟,林芳,何强,罗丽,高伟,黄芳,谢强,唐丽,韩伟,曹芳,许强,邓丽" data-qnums="9、10">25</span></td>
+                        </tr>
+                        <tr class="unmaster-expand-row" style="display:none;">
+                            <td colspan="4" class="unmaster-expand-cell">
+                                <div class="unmaster-expand-list">
+                                    <span class="plain-student-tag">李明</span>
+                                    <span class="plain-student-tag">王芳</span>
+                                    <span class="plain-student-tag">赵强</span>
+                                    <span class="plain-student-tag">陈丽</span>
+                                    <span class="plain-student-tag">刘伟</span>
+                                    <span class="plain-student-tag">张秀英</span>
+                                    <span class="plain-student-tag">周杰</span>
+                                    <span class="plain-student-tag">吴敏</span>
+                                    <span class="plain-student-tag">郑波</span>
+                                    <span class="plain-student-tag">孙丽华</span>
+                                    <span class="plain-student-tag">朱军</span>
+                                    <span class="plain-student-tag">马超</span>
+                                    <span class="plain-student-tag">胡伟</span>
+                                    <span class="plain-student-tag">林芳</span>
+                                    <span class="plain-student-tag">何强</span>
+                                    <span class="plain-student-tag">罗丽</span>
+                                    <span class="plain-student-tag">高伟</span>
+                                    <span class="plain-student-tag">黄芳</span>
+                                    <span class="plain-student-tag">谢强</span>
+                                    <span class="plain-student-tag">唐丽</span>
+                                    <span class="plain-student-tag">韩伟</span>
+                                    <span class="plain-student-tag">曹芳</span>
+                                    <span class="plain-student-tag">许强</span>
+                                    <span class="plain-student-tag">邓丽</span>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr data-class="41.3" data-grade="48.6" data-class01="47.9" data-class02="47.3" data-class04="49.2">
+                            <td>
+                                <div class="knowledge-name">导数综合应用</div>
+                                <div style="font-size:11px;color:#999;margin-top:2px;">11</div>
+                            </td>
+                            <td>
+                                <div class="rate-value class-rate">41.3%</div>
+                            </td>
+                            <td>
+                                <div class="rate-value compare-rate">48.6%</div>
+                            </td>
+                            <td><span style="color:#4a90e2;font-weight:600;cursor:pointer;" onclick="toggleUnmaster(this)" data-students="李明,王芳,赵强,陈丽,刘伟,张秀英,周杰,吴敏,郑波,孙丽华,朱军,马超,胡伟,林芳,罗丽,高伟,黄芳,谢强,唐丽,韩伟" data-qnums="11">24</span></td>
+                        </tr>
+                        <tr class="unmaster-expand-row" style="display:none;">
+                            <td colspan="4" class="unmaster-expand-cell">
+                                <div class="unmaster-expand-list">
+                                    <span class="plain-student-tag">李明</span>
+                                    <span class="plain-student-tag">王芳</span>
+                                    <span class="plain-student-tag">赵强</span>
+                                    <span class="plain-student-tag">陈丽</span>
+                                    <span class="plain-student-tag">刘伟</span>
+                                    <span class="plain-student-tag">张秀英</span>
+                                    <span class="plain-student-tag">周杰</span>
+                                    <span class="plain-student-tag">吴敏</span>
+                                    <span class="plain-student-tag">郑波</span>
+                                    <span class="plain-student-tag">孙丽华</span>
+                                    <span class="plain-student-tag">朱军</span>
+                                    <span class="plain-student-tag">马超</span>
+                                    <span class="plain-student-tag">胡伟</span>
+                                    <span class="plain-student-tag">林芳</span>
+                                    <span class="plain-student-tag">罗丽</span>
+                                    <span class="plain-student-tag">高伟</span>
+                                    <span class="plain-student-tag">黄芳</span>
+                                    <span class="plain-student-tag">谢强</span>
+                                    <span class="plain-student-tag">唐丽</span>
+                                    <span class="plain-student-tag">韩伟</span>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr data-class="68.9" data-grade="62.4" data-class01="63.1" data-class02="62.0" data-class04="64.5">
+                            <td>
+                                <div class="knowledge-name">综合应用</div>
+                                <div style="font-size:11px;color:#999;margin-top:2px;">12</div>
+                            </td>
+                            <td>
+                                <div class="rate-value class-rate">68.9%</div>
+                            </td>
+                            <td>
+                                <div class="rate-value compare-rate">62.4%</div>
+                            </td>
+                            <td><span style="color:#4a90e2;font-weight:600;cursor:pointer;" onclick="toggleUnmaster(this)" data-students="李明,赵强,陈丽,刘伟,吴敏,郑波,马超,高伟,黄芳,谢强,唐丽" data-qnums="12">13</span></td>
+                        </tr>
+                        <tr class="unmaster-expand-row" style="display:none;">
+                            <td colspan="4" class="unmaster-expand-cell">
+                                <div class="unmaster-expand-list">
+                                    <span class="plain-student-tag">李明</span>
+                                    <span class="plain-student-tag">赵强</span>
+                                    <span class="plain-student-tag">陈丽</span>
+                                    <span class="plain-student-tag">刘伟</span>
+                                    <span class="plain-student-tag">吴敏</span>
+                                    <span class="plain-student-tag">郑波</span>
+                                    <span class="plain-student-tag">马超</span>
+                                    <span class="plain-student-tag">高伟</span>
+                                    <span class="plain-student-tag">黄芳</span>
+                                    <span class="plain-student-tag">谢强</span>
+                                    <span class="plain-student-tag">唐丽</span>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            
+
+        </div>
+    </div>
+
+    <!-- ===== 年级学情面板 ===== -->
+    <div id="grade-panel" class="tab-panel" style="display:none;">
+        <div class="content">
+
+            <!-- 目录导航 -->
+            <div class="section-nav" id="grade-nav">
+                <div class="section-nav-list">
+                    <div class="section-nav-item active" onclick="scrollToSection('section-grade-compare', this)">班级对比</div>
+                    <div class="section-nav-item" onclick="scrollToSection('section-grade-distribution', this)">学情分布</div>
+                    <div class="section-nav-item" onclick="scrollToSection('section-question-compare', this)">试题对比</div>
+                    <div class="section-nav-item" onclick="scrollToSection('section-kp-compare', this)">知识点对比</div>
+                </div>
+            </div>
+
+            <!-- 班级对比 -->
+            <div class="section-title" id="section-grade-compare" style="display:flex;align-items:center;justify-content:space-between;">
+                <span>班级对比</span>
+                <div class="view-toggle" style="display:flex;gap:4px;">
+                    <button class="view-toggle-btn active" onclick="switchCompareView('table', this)">表</button>
+                    <button class="view-toggle-btn" onclick="switchCompareView('chart', this)">图</button>
+                </div>
+            </div>
+            <div class="metric-tabs" id="metric-tabs">
+                <button class="metric-tab active" data-metric="all" onclick="switchMetric('all', this)">全部</button>
+                <button class="metric-tab" data-metric="avg" onclick="switchMetric('avg', this)">平均分</button>
+                <button class="metric-tab" data-metric="good" onclick="switchMetric('good', this)">优秀率</button>
+                <button class="metric-tab" data-metric="well" onclick="switchMetric('well', this)">良好率</button>
+                <button class="metric-tab" data-metric="pass" onclick="switchMetric('pass', this)">合格率</button>
+                <button class="metric-tab" data-metric="fail" onclick="switchMetric('fail', this)">待合格率</button>
+            </div>
+            
+            <!-- 表格视图 -->
+            <div id="compare-table-view" class="view-panel active">
+                <div class="rank-table-wrapper" style="overflow-x:auto;">
+                    <table class="rank-table" id="rank-table">
+                        <thead>
+                            <tr id="rank-table-head">
+                                <th>班级</th>
+                                <th>平均分</th>
+                                <th>标准差</th>
+                                <th>排名</th>
+                                <th>高分率</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rank-table-body">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- 图表视图 -->
+            <div id="compare-chart-view" class="view-panel">
+                <div class="bar-chart-horizontal" id="bar-chart-container">
+                </div>
+            </div>
+
+
+            <!-- 学情分布对比 -->
+            <div class="section-title" id="section-grade-distribution">
+                学情分布对比
+            </div>
+            <div class="chart-card">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+                    <span class="rate-legend-item"><span class="rate-legend-dot" style="background:#52c41a;"></span>优秀</span>
+                    <span class="rate-legend-item"><span class="rate-legend-dot" style="background:#4a90e2;"></span>良好</span>
+                    <span class="rate-legend-item"><span class="rate-legend-dot" style="background:#fa8c16;"></span>合格</span>
+                    <span class="rate-legend-item"><span class="rate-legend-dot" style="background:#f5222d;"></span>待合格</span>
+                </div>
+                <div class="stack-bar-chart">
+                    <div class="stack-item">
+                        <div class="stack-bar" style="height:100px;">
+                            <div class="stack-segment stack-fail" style="height:22%;"></div>
+                            <div class="stack-segment stack-pass" style="height:10%;"></div>
+                            <div class="stack-segment stack-good" style="height:60%;"></div>
+                            <div class="stack-segment stack-excellent" style="height:8%;"></div>
+                        </div>
+                        <div class="stack-label">年级</div>
+                    </div>
+                    <div class="stack-item">
+                        <div class="stack-bar" style="height:100px;">
+                            <div class="stack-segment stack-fail" style="height:20%;"></div>
+                            <div class="stack-segment stack-pass" style="height:0%;"></div>
+                            <div class="stack-segment stack-good" style="height:80%;"></div>
+                            <div class="stack-segment stack-excellent" style="height:0%;"></div>
+                        </div>
+                        <div class="stack-label">1班</div>
+                    </div>
+                    <div class="stack-item">
+                        <div class="stack-bar" style="height:100px;">
+                            <div class="stack-segment stack-fail" style="height:0%;"></div>
+                            <div class="stack-segment stack-pass" style="height:34%;"></div>
+                            <div class="stack-segment stack-good" style="height:60%;"></div>
+                            <div class="stack-segment stack-excellent" style="height:6%;"></div>
+                        </div>
+                        <div class="stack-label">2班</div>
+                    </div>
+                    <div class="stack-item">
+                        <div class="stack-bar" style="height:100px;">
+                            <div class="stack-segment stack-fail" style="height:17%;"></div>
+                            <div class="stack-segment stack-pass" style="height:0%;"></div>
+                            <div class="stack-segment stack-good" style="height:83%;"></div>
+                            <div class="stack-segment stack-excellent" style="height:0%;"></div>
+                        </div>
+                        <div class="stack-label">3班</div>
+                    </div>
+                    <div class="stack-item">
+                        <div class="stack-bar" style="height:100px;">
+                            <div class="stack-segment stack-fail" style="height:22%;"></div>
+                            <div class="stack-segment stack-pass" style="height:21%;"></div>
+                            <div class="stack-segment stack-good" style="height:53%;"></div>
+                            <div class="stack-segment stack-excellent" style="height:4%;"></div>
+                        </div>
+                        <div class="stack-label">4班</div>
+                    </div>
+                    <div class="stack-item">
+                        <div class="stack-bar" style="height:100px;">
+                            <div class="stack-segment stack-fail" style="height:41%;"></div>
+                            <div class="stack-segment stack-pass" style="height:16%;"></div>
+                            <div class="stack-segment stack-good" style="height:41%;"></div>
+                            <div class="stack-segment stack-excellent" style="height:2%;"></div>
+                        </div>
+                        <div class="stack-label">5班</div>
+                    </div>
+                    <div class="stack-item">
+                        <div class="stack-bar" style="height:100px;">
+                            <div class="stack-segment stack-fail" style="height:22%;"></div>
+                            <div class="stack-segment stack-pass" style="height:11%;"></div>
+                            <div class="stack-segment stack-good" style="height:65%;"></div>
+                            <div class="stack-segment stack-excellent" style="height:2%;"></div>
+                        </div>
+                        <div class="stack-label">6班</div>
+                    </div>
+                    <div class="stack-item">
+                        <div class="stack-bar" style="height:100px;">
+                            <div class="stack-segment stack-fail" style="height:48%;"></div>
+                            <div class="stack-segment stack-pass" style="height:12%;"></div>
+                            <div class="stack-segment stack-good" style="height:38%;"></div>
+                            <div class="stack-segment stack-excellent" style="height:2%;"></div>
+                        </div>
+                        <div class="stack-label">7班</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 试题对比 -->
+            <div class="section-title" id="section-question-compare">试题对比</div>
+            <div class="compare-table-wrapper">
+                <table class="compare-table">
+                    <thead>
+                        <tr>
+                            <th>题号</th>
+                            <th>年级</th>
+                            <th>1班</th>
+                            <th>2班</th>
+                            <th>3班</th>
+                            <th>4班</th>
+                            <th>5班</th>
+                            <th>6班</th>
+                            <th>7班</th>
+                            <th>8班</th>
+                            <th>9班</th>
+                            <th>10班</th>
+                            <th>12班</th>
+                            <th>13班</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>第1题</strong></td><td>82%</td><td style="color:#52c41a;">88%</td><td style="color:#52c41a;">91%</td><td style="color:#52c41a;">84%</td><td style="color:#52c41a;">83%</td><td style="color:#f5222d;">80%</td><td style="color:#52c41a;">84%</td><td style="color:#f5222d;">79%</td><td style="color:#f5222d;">81%</td><td style="color:#f5222d;">76%</td><td style="color:#f5222d;">80%</td><td style="color:#f5222d;">81%</td><td style="color:#f5222d;">78%</td></tr>
+                        <tr><td><strong>第2题</strong></td><td>76%</td><td style="color:#52c41a;">82%</td><td style="color:#52c41a;">85%</td><td style="color:#52c41a;">78%</td><td style="color:#52c41a;">77%</td><td style="color:#f5222d;">74%</td><td style="color:#52c41a;">77%</td><td style="color:#f5222d;">73%</td><td style="color:#f5222d;">75%</td><td style="color:#f5222d;">70%</td><td style="color:#f5222d;">74%</td><td style="color:#f5222d;">75%</td><td style="color:#f5222d;">72%</td></tr>
+                        <tr><td><strong>第3题</strong></td><td>71%</td><td style="color:#52c41a;">76%</td><td style="color:#52c41a;">79%</td><td style="color:#52c41a;">73%</td><td style="color:#52c41a;">72%</td><td style="color:#f5222d;">69%</td><td style="color:#52c41a;">72%</td><td style="color:#f5222d;">68%</td><td style="color:#f5222d;">70%</td><td style="color:#f5222d;">65%</td><td style="color:#f5222d;">69%</td><td style="color:#f5222d;">70%</td><td style="color:#f5222d;">67%</td></tr>
+                        <tr><td><strong>第4题</strong></td><td>68%</td><td style="color:#52c41a;">74%</td><td style="color:#52c41a;">77%</td><td style="color:#52c41a;">70%</td><td style="color:#52c41a;">69%</td><td style="color:#f5222d;">66%</td><td style="color:#52c41a;">69%</td><td style="color:#f5222d;">65%</td><td style="color:#f5222d;">67%</td><td style="color:#f5222d;">62%</td><td style="color:#f5222d;">66%</td><td style="color:#f5222d;">67%</td><td style="color:#f5222d;">64%</td></tr>
+                        <tr><td><strong>第5题</strong></td><td>65%</td><td style="color:#52c41a;">70%</td><td style="color:#52c41a;">73%</td><td style="color:#52c41a;">66%</td><td style="color:#52c41a;">66%</td><td style="color:#f5222d;">63%</td><td style="color:#52c41a;">66%</td><td style="color:#f5222d;">61%</td><td style="color:#f5222d;">63%</td><td style="color:#f5222d;">58%</td><td style="color:#f5222d;">62%</td><td style="color:#f5222d;">63%</td><td style="color:#f5222d;">60%</td></tr>
+                        <tr><td><strong>第6题</strong></td><td>60%</td><td style="color:#52c41a;">66%</td><td style="color:#52c41a;">69%</td><td style="color:#52c41a;">62%</td><td style="color:#52c41a;">61%</td><td style="color:#f5222d;">58%</td><td style="color:#52c41a;">61%</td><td style="color:#f5222d;">57%</td><td style="color:#f5222d;">58%</td><td style="color:#f5222d;">53%</td><td style="color:#f5222d;">57%</td><td style="color:#f5222d;">58%</td><td style="color:#f5222d;">55%</td></tr>
+                        <tr><td><strong>第7题</strong></td><td>58%</td><td style="color:#52c41a;">63%</td><td style="color:#52c41a;">66%</td><td style="color:#52c41a;">59%</td><td style="color:#f5222d;">58%</td><td style="color:#f5222d;">56%</td><td style="color:#52c41a;">59%</td><td style="color:#f5222d;">54%</td><td style="color:#f5222d;">56%</td><td style="color:#f5222d;">51%</td><td style="color:#f5222d;">55%</td><td style="color:#f5222d;">56%</td><td style="color:#f5222d;">53%</td></tr>
+                        <tr><td><strong>第8题</strong></td><td>54%</td><td style="color:#52c41a;">60%</td><td style="color:#52c41a;">62%</td><td style="color:#52c41a;">55%</td><td style="color:#f5222d;">54%</td><td style="color:#f5222d;">51%</td><td style="color:#52c41a;">55%</td><td style="color:#f5222d;">50%</td><td style="color:#f5222d;">52%</td><td style="color:#f5222d;">47%</td><td style="color:#f5222d;">51%</td><td style="color:#f5222d;">52%</td><td style="color:#f5222d;">49%</td></tr>
+                        <tr><td><strong>第9题</strong></td><td>50%</td><td style="color:#52c41a;">55%</td><td style="color:#52c41a;">58%</td><td style="color:#52c41a;">51%</td><td style="color:#f5222d;">50%</td><td style="color:#f5222d;">48%</td><td style="color:#52c41a;">51%</td><td style="color:#f5222d;">46%</td><td style="color:#f5222d;">48%</td><td style="color:#f5222d;">43%</td><td style="color:#f5222d;">48%</td><td style="color:#f5222d;">48%</td><td style="color:#f5222d;">45%</td></tr>
+                        <tr><td><strong>第10题</strong></td><td>47%</td><td style="color:#52c41a;">52%</td><td style="color:#52c41a;">55%</td><td style="color:#52c41a;">48%</td><td style="color:#f5222d;">47%</td><td style="color:#f5222d;">45%</td><td style="color:#52c41a;">48%</td><td style="color:#f5222d;">43%</td><td style="color:#f5222d;">45%</td><td style="color:#f5222d;">40%</td><td style="color:#f5222d;">44%</td><td style="color:#f5222d;">45%</td><td style="color:#f5222d;">42%</td></tr>
+                        <tr><td><strong>第11题</strong></td><td>44%</td><td style="color:#52c41a;">49%</td><td style="color:#52c41a;">52%</td><td style="color:#52c41a;">45%</td><td style="color:#f5222d;">44%</td><td style="color:#f5222d;">42%</td><td style="color:#52c41a;">45%</td><td style="color:#f5222d;">40%</td><td style="color:#f5222d;">42%</td><td style="color:#f5222d;">37%</td><td style="color:#f5222d;">41%</td><td style="color:#f5222d;">42%</td><td style="color:#f5222d;">39%</td></tr>
+                        <tr><td><strong>第12题</strong></td><td>41%</td><td style="color:#52c41a;">46%</td><td style="color:#52c41a;">49%</td><td style="color:#52c41a;">42%</td><td style="color:#f5222d;">41%</td><td style="color:#f5222d;">39%</td><td style="color:#52c41a;">42%</td><td style="color:#f5222d;">37%</td><td style="color:#f5222d;">39%</td><td style="color:#f5222d;">34%</td><td style="color:#f5222d;">38%</td><td style="color:#f5222d;">39%</td><td style="color:#f5222d;">36%</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 知识点对比 -->
+            <div class="section-title" id="section-kp-compare">知识点对比</div>
+            <div class="compare-table-wrapper">
+                <table class="compare-table">
+                    <thead>
+                        <tr>
+                            <th>知识点</th>
+                            <th>年级</th>
+                            <th>1班</th>
+                            <th>2班</th>
+                            <th>3班</th>
+                            <th>4班</th>
+                            <th>5班</th>
+                            <th>6班</th>
+                            <th>7班</th>
+                            <th>8班</th>
+                            <th>9班</th>
+                            <th>10班</th>
+                            <th>12班</th>
+                            <th>13班</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>集合的运算</strong><div style="font-size:11px;color:#999;margin-top:2px;">1、2</div></td><td>79%</td><td style="color:#52c41a;">85%</td><td style="color:#52c41a;">88%</td><td style="color:#52c41a;">81%</td><td style="color:#52c41a;">81%</td><td style="color:#f5222d;">78%</td><td style="color:#52c41a;">82%</td><td style="color:#f5222d;">77%</td><td style="color:#f5222d;">79%</td><td style="color:#f5222d;">74%</td><td style="color:#f5222d;">78%</td><td style="color:#f5222d;">79%</td><td style="color:#f5222d;">76%</td></tr>
+                        <tr><td><strong>三角函数与诱导公式</strong><div style="font-size:11px;color:#999;margin-top:2px;">3</div></td><td>70%</td><td style="color:#52c41a;">76%</td><td style="color:#52c41a;">79%</td><td style="color:#52c41a;">72%</td><td style="color:#52c41a;">72%</td><td style="color:#f5222d;">69%</td><td style="color:#52c41a;">72%</td><td style="color:#f5222d;">68%</td><td style="color:#f5222d;">70%</td><td style="color:#f5222d;">65%</td><td style="color:#f5222d;">69%</td><td style="color:#f5222d;">70%</td><td style="color:#f5222d;">67%</td></tr>
+                        <tr><td><strong>函数单调性与奇偶性</strong><div style="font-size:11px;color:#999;margin-top:2px;">4、5</div></td><td>63%</td><td style="color:#52c41a;">69%</td><td style="color:#52c41a;">72%</td><td style="color:#52c41a;">65%</td><td style="color:#52c41a;">65%</td><td style="color:#f5222d;">62%</td><td style="color:#52c41a;">65%</td><td style="color:#f5222d;">61%</td><td style="color:#f5222d;">63%</td><td style="color:#f5222d;">58%</td><td style="color:#f5222d;">62%</td><td style="color:#f5222d;">63%</td><td style="color:#f5222d;">60%</td></tr>
+                        <tr><td><strong>数列与求和</strong><div style="font-size:11px;color:#999;margin-top:2px;">6</div></td><td>56%</td><td style="color:#52c41a;">62%</td><td style="color:#52c41a;">65%</td><td style="color:#52c41a;">58%</td><td style="color:#52c41a;">57%</td><td style="color:#f5222d;">55%</td><td style="color:#52c41a;">57%</td><td style="color:#f5222d;">54%</td><td style="color:#f5222d;">56%</td><td style="color:#f5222d;">51%</td><td style="color:#f5222d;">55%</td><td style="color:#f5222d;">56%</td><td style="color:#f5222d;">53%</td></tr>
+                        <tr><td><strong>基本不等式</strong><div style="font-size:11px;color:#999;margin-top:2px;">7</div></td><td>49%</td><td style="color:#52c41a;">55%</td><td style="color:#52c41a;">58%</td><td style="color:#52c41a;">51%</td><td style="color:#f5222d;">50%</td><td style="color:#f5222d;">48%</td><td style="color:#52c41a;">50%</td><td style="color:#f5222d;">47%</td><td style="color:#f5222d;">49%</td><td style="color:#f5222d;">44%</td><td style="color:#f5222d;">48%</td><td style="color:#f5222d;">49%</td><td style="color:#f5222d;">46%</td></tr>
+                        <tr><td><strong>解析几何</strong><div style="font-size:11px;color:#999;margin-top:2px;">8</div></td><td>58%</td><td style="color:#52c41a;">64%</td><td style="color:#52c41a;">67%</td><td style="color:#52c41a;">60%</td><td style="color:#52c41a;">59%</td><td style="color:#f5222d;">57%</td><td style="color:#52c41a;">60%</td><td style="color:#f5222d;">56%</td><td style="color:#f5222d;">58%</td><td style="color:#f5222d;">53%</td><td style="color:#f5222d;">57%</td><td style="color:#f5222d;">58%</td><td style="color:#f5222d;">55%</td></tr>
+                        <tr><td><strong>导数与微分</strong><div style="font-size:11px;color:#999;margin-top:2px;">9、10</div></td><td>45%</td><td style="color:#52c41a;">51%</td><td style="color:#52c41a;">54%</td><td style="color:#52c41a;">47%</td><td style="color:#f5222d;">46%</td><td style="color:#f5222d;">44%</td><td style="color:#52c41a;">46%</td><td style="color:#f5222d;">43%</td><td style="color:#f5222d;">45%</td><td style="color:#f5222d;">40%</td><td style="color:#f5222d;">44%</td><td style="color:#f5222d;">45%</td><td style="color:#f5222d;">42%</td></tr>
+                        <tr><td><strong>导数综合应用</strong><div style="font-size:11px;color:#999;margin-top:2px;">11</div></td><td>33%</td><td style="color:#52c41a;">40%</td><td style="color:#52c41a;">43%</td><td style="color:#52c41a;">36%</td><td style="color:#52c41a;">35%</td><td style="color:#f5222d;">32%</td><td style="color:#52c41a;">35%</td><td style="color:#f5222d;">31%</td><td style="color:#f5222d;">33%</td><td style="color:#f5222d;">28%</td><td style="color:#f5222d;">32%</td><td style="color:#f5222d;">33%</td><td style="color:#f5222d;">30%</td></tr>
+                        <tr><td><strong>综合应用</strong><div style="font-size:11px;color:#999;margin-top:2px;">12</div></td><td>22%</td><td style="color:#52c41a;">28%</td><td style="color:#52c41a;">31%</td><td style="color:#52c41a;">24%</td><td style="color:#52c41a;">23%</td><td style="color:#f5222d;">21%</td><td style="color:#52c41a;">23%</td><td style="color:#f5222d;">20%</td><td style="color:#f5222d;">22%</td><td style="color:#f5222d;">18%</td><td style="color:#f5222d;">21%</td><td style="color:#f5222d;">22%</td><td style="color:#f5222d;">19%</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            
+
+    <script>
+        // 班级对比数据（四率：优秀率good、良好率well、合格率pass、待合格率fail）
+        var classData = [
+            {name: "高一2班", teacher: "周宽邦", count: 35, absent: 0, max: 118, min: 86, avg: 106.61, good: 5.71, well: 60, pass: 34.29, fail: 0, std: 6.13, cv: 0.10},
+            {name: "高一1班", teacher: "张永林", count: 49, absent: 0, max: 123, min: 92, avg: 104.98, good: 2.04, well: 51.02, pass: 44.9, fail: 2.04, std: 6.43, cv: 0.15},
+            {name: "高一3班", teacher: "张羽", count: 57, absent: 0, max: 115, min: 73, avg: 99.51, good: 0, well: 31.58, pass: 61.4, fail: 7.02, std: 8.27, cv: 0.16},
+            {name: "高一6班", teacher: "宋辞", count: 43, absent: 2, max: 116, min: 80, avg: 99.43, good: 0, well: 23.26, pass: 69.77, fail: 6.97, std: 8.57, cv: 0.18},
+            {name: "高一4班", teacher: "张永林", count: 55, absent: 2, max: 112, min: 87, avg: 99.30, good: 0, well: 18.18, pass: 76.36, fail: 5.46, std: 6.15, cv: 0.18},
+            {name: "高一12班", teacher: "李芳芳", count: 46, absent: 0, max: 112, min: 77, avg: 96.98, good: 0, well: 15.22, pass: 69.57, fail: 15.21, std: 7.72, cv: 0.21},
+            {name: "高一8班", teacher: "王韶胜", count: 42, absent: 1, max: 117, min: 82, avg: 96.42, good: 0, well: 11.9, pass: 69.05, fail: 19.05, std: 7.92, cv: 0.23},
+            {name: "高一5班", teacher: "杜民", count: 43, absent: 0, max: 113, min: 75, avg: 96.28, good: 0, well: 23.26, pass: 67.44, fail: 9.3, std: 9.53, cv: 0.28},
+            {name: "高一10班", teacher: "李瑶", count: 56, absent: 1, max: 116, min: 74, avg: 96.13, good: 0, well: 12.5, pass: 67.86, fail: 19.64, std: 9.00, cv: 0.24},
+            {name: "高一7班", teacher: "张羽", count: 44, absent: 0, max: 114, min: 75.5, avg: 95.27, good: 0, well: 6.82, pass: 72.73, fail: 20.45, std: 7.35, cv: 0.27},
+            {name: "高一13班", teacher: "田帅军", count: 46, absent: 0, max: 121, min: 78.5, avg: 95.21, good: 0, well: 8.7, pass: 58.7, fail: 32.6, std: 8.54, cv: 0.21},
+            {name: "高一9班", teacher: "杜民", count: 55, absent: 0, max: 110, min: 78, avg: 92.73, good: 0, well: 7.27, pass: 58.18, fail: 34.55, std: 7.41, cv: 0.26}
+        ];
+
+        // 汇总数据（整体、年级）
+        var summaryData = {
+            overall: {name: "整体", avg: 94.2, good: 15, well: 50, pass: 72, fail: 28},
+            grade: {name: "年级", avg: 96.5, std: 14.6, cv: 0.21, good: 1.32, well: 18.01, pass: 77.76, fail: 4.23}
+        };
+
+        var currentMetric = 'all';
+        var currentView = 'table';
+        // 排序状态：当前排序列和顺序
+        var currentSortCol = '';   // 空表示默认排序
+        var currentSortDir = 'desc'; // 'asc' | 'desc'
+
+        // 指标对应的数据字段映射（用于表头点击排序）
+        // sortable: true 表示该列可排序
+        var headerKeyMap = {
+            'all': [
+                {key: 'name', label: '班级', sortable: false},
+                {key: 'max', label: '最高分', sortable: true},
+                {key: 'min', label: '最低分', sortable: true},
+                {key: 'avg', label: '平均分', sortable: true},
+                {key: 'cv', label: '标准差', sortable: true},
+                {key: 'good', label: '优秀率', sortable: true},
+                {key: 'well', label: '良好率', sortable: true},
+                {key: 'pass', label: '合格率', sortable: true},
+                {key: 'fail', label: '待合格率', sortable: true}
+            ],
+            'avg':   [{key: 'name', label: '班级', sortable: false}, {key: 'avg', label: '平均分', sortable: true}, {key: 'rank', label: '排名', sortable: false}],
+            'good':  [{key: 'name', label: '班级', sortable: false}, {key: 'good', label: '优秀率', sortable: true}, {key: 'rank', label: '排名', sortable: false}],
+            'well':  [{key: 'name', label: '班级', sortable: false}, {key: 'well', label: '良好率', sortable: true}, {key: 'rank', label: '排名', sortable: false}],
+            'pass':  [{key: 'name', label: '班级', sortable: false}, {key: 'pass', label: '合格率', sortable: true}, {key: 'rank', label: '排名', sortable: false}],
+            'fail':  [{key: 'name', label: '班级', sortable: false}, {key: 'fail', label: '待合格率', sortable: true}, {key: 'rank', label: '排名', sortable: false}]
+        };
+
+        // 指标映射
+        var metricMap = {
+            'avg': {key: 'avg', name: '平均分', suffix: ''},
+            'good': {key: 'good', name: '优秀率', suffix: '%'},
+            'well': {key: 'well', name: '良好率', suffix: '%'},
+            'pass': {key: 'pass', name: '合格率', suffix: '%'},
+            'fail': {key: 'fail', name: '待合格率', suffix: '%'}
+        };
+
+        // 计算排名
+        function getRank(data, metricKey) {
+            var sorted = [...data].sort((a, b) => b[metricKey] - a[metricKey]);
+            var ranks = {};
+            sorted.forEach((item, index) => {
+                ranks[item.name] = index + 1;
+            });
+            return ranks;
+        }
+
+        // 处理排序：切换方向或设置新列
+        function handleSort(colKey) {
+            if (currentSortCol === colKey) {
+                currentSortDir = currentSortDir === 'desc' ? 'asc' : 'desc';
+            } else {
+                currentSortCol = colKey;
+                currentSortDir = 'desc';
+            }
+            renderTable();
+        }
+
+        // 获取排序双箭头 HTML（独立的上三角和下三角）
+        function getSortArrow(colKey) {
+            var upActive = (currentSortCol === colKey && currentSortDir === 'asc') ? ' active' : '';
+            var downActive = (currentSortCol === colKey && currentSortDir === 'desc') ? ' active' : '';
+            return '<span class="sort-arrows">' +
+                '<span class="sort-arrow-up' + upActive + '">▲</span>' +
+                '<span class="sort-arrow-down' + downActive + '">▼</span>' +
+                '</span>';
+        }
+
+        // 渲染表格（支持排序，但班级列不排序）
+        function renderTable() {
+            console.log('renderTable called, currentMetric:', currentMetric, 'currentSortCol:', currentSortCol);
+            var tbody = document.getElementById('rank-table-body');
+            var thead = document.getElementById('rank-table-head');
+            tbody.innerHTML = '';
+
+            var headers = headerKeyMap[currentMetric];
+
+            // 构建表头（根据 sortable 属性决定是否添加排序）
+            var thHtml = headers.map(function(h) {
+                // sortable: false 的列不添加排序功能（如班级列）
+                if (!h.sortable) {
+                    return '<th>' + h.label + '</th>';
+                }
+                // sortable: true 的列添加排序功能
+                var cls = 'sortable';
+                if (currentSortCol === h.key) cls += ' active';
+                return '<th class="' + cls + '" onclick="handleSort(\'' + h.key + '\')">' + h.label + getSortArrow(h.key) + '</th>';
+            }).join('');
+            thead.innerHTML = thHtml;
+
+            // 强制移除"班级"列的排序功能（双重保险）
+            var ths = thead.querySelectorAll('th');
+            headers.forEach(function(h, index) {
+                if (!h.sortable && ths[index]) {
+                    ths[index].classList.remove('sortable');
+                    ths[index].onclick = null;
+                    ths[index].style.cursor = 'default';
+                }
+            });
+
+            // 准备数据：单指标模式下先计算排名
+            var sorted;
+            if (currentMetric !== 'all') {
+                var info = metricMap[currentMetric];
+                var metricKey = info.key;
+                var ranks = getRank(classData, metricKey);
+                sorted = classData.map(function(item) {
+                    return Object.assign({}, item, { rank: ranks[item.name] });
+                });
+            } else {
+                sorted = classData.map(function(item) { return Object.assign({}, item); });
+            }
+
+            // 应用排序
+            if (currentSortCol) {
+                sorted.sort(function(a, b) {
+                    var valA = a[currentSortCol];
+                    var valB = b[currentSortCol];
+                    if (typeof valA === 'number' && typeof valB === 'number') {
+                        return currentSortDir === 'desc' ? valB - valA : valA - valB;
+                    }
+                    return 0;
+                });
+            } else {
+                // 默认排序：按班级编号升序（如1班、2班...）
+                sorted.sort(function(a, b) {
+                    var numA = parseInt(a.name.replace(/[^0-9]/g, '')) || 0;
+                    var numB = parseInt(b.name.replace(/[^0-9]/g, '')) || 0;
+                    return numA - numB;
+                });
+            }
+
+            // 渲染班级数据行
+            sorted.forEach(function(item) {
+                var tds = headers.map(function(h) {
+                    if (h.key === 'name') {
+                        return '<td>' + item.name.replace('高一', '') + '</td>';
+                    }
+                    if (h.key === 'rank') {
+                        return '<td>' + item.rank + '</td>';
+                    }
+                    if (h.key === 'max' || h.key === 'min') {
+                        return '<td><strong>' + item[h.key] + '</strong></td>';
+                    }
+                    if (h.key === 'cv') {
+                        // 优先使用预设cv值，否则计算
+                        var cv = item.cv !== undefined ? item.cv.toFixed(2) : (item.std && item.avg ? (item.std / item.avg).toFixed(2) : '-');
+                        return '<td><strong>' + cv + '</strong></td>';
+                    }
+                    var val = item[h.key];
+                    var suffix = (h.key !== 'avg') ? '%' : '';
+                    return '<td><strong>' + val + suffix + '</strong></td>';
+                }).join('');
+                tbody.innerHTML += '<tr>' + tds + '</tr>';
+            });
+
+            // 年级汇总行（始终在底部）
+            // 计算年级最高分和最低分
+            var gMax = Math.max(...classData.map(d => d.max));
+            var gMin = Math.min(...classData.map(d => d.min));
+            
+            if (currentMetric === 'all') {
+                var gAvg = summaryData.grade.avg;
+                var gStd = summaryData.grade.std;
+                var gGood = summaryData.grade.good;
+                var gWell = summaryData.grade.well;
+                var gPass = summaryData.grade.pass;
+                var gFail = summaryData.grade.fail;
+                var gCv = summaryData.grade.cv !== undefined ? summaryData.grade.cv.toFixed(2) : (gStd && gAvg ? (gStd / gAvg).toFixed(2) : '-');
+                tbody.innerHTML += '<tr class="summary-row"><td>年级</td>' +
+                    '<td><strong>' + gMax + '</strong></td>' +
+                    '<td><strong>' + gMin + '</strong></td>' +
+                    '<td><strong>' + gAvg + '</strong></td>' +
+                    '<td><strong>' + gCv + '</strong></td>' +
+                    '<td><strong>' + (gGood !== undefined ? gGood + '%' : '-') + '</strong></td>' +
+                    '<td><strong>' + (gWell !== undefined ? gWell + '%' : '-') + '</strong></td>' +
+                    '<td><strong>' + (gPass !== undefined ? gPass + '%' : '-') + '</strong></td>' +
+                    '<td><strong>' + (gFail !== undefined ? gFail + '%' : '-') + '</strong></td>' +
+                    '</tr>';
+            } else if (currentMetric === 'avg') {
+                var info = metricMap[currentMetric];
+                var metricKey = info.key;
+                var gVal = summaryData.grade[metricKey];
+                tbody.innerHTML += '<tr class="summary-row"><td>年级</td>' +
+                    '<td><strong>' + (gVal !== undefined ? gVal + info.suffix : '-') + '</strong></td>' +
+                    '<td>-</td></tr>';
+            } else {
+                var info = metricMap[currentMetric];
+                var metricKey = info.key;
+                var gVal = summaryData.grade[metricKey];
+                tbody.innerHTML += '<tr class="summary-row"><td>年级</td>' +
+                    '<td><strong>' + (gVal !== undefined ? gVal + info.suffix : '-') + '</strong></td>' +
+                    '<td>-</td></tr>';
+            }
+        }
+
+        // 渲染图表
+        function renderChart() {
+            var container = document.getElementById('bar-chart-container');
+            container.innerHTML = '';
+
+            // 图表模式下使用当前指标（不会是all，因为all在图表模式下会被切换）
+            var metric = currentMetric === 'all' ? 'avg' : currentMetric;
+            var info = metricMap[metric];
+            var metricKey = info.key;
+
+            // 图表按班级编号升序排列
+            var sorted = [...classData].sort(function(a, b) {
+                var numA = parseInt(a.name.replace(/[^0-9]/g, '')) || 0;
+                var numB = parseInt(b.name.replace(/[^0-9]/g, '')) || 0;
+                return numA - numB;
+            });
+            var maxVal = Math.max(...sorted.map(d => d[metricKey]));
+
+            // 图例（只保留班级和年级，去掉整体）
+            var legendHtml = '<div class="chart-legend">' +
+                '<div class="chart-legend-item"><span class="chart-legend-dot blue"></span>班级</div>' +
+                '<div class="chart-legend-item"><span class="chart-legend-dot green"></span>年级</div>' +
+                '</div>';
+            container.innerHTML += legendHtml;
+
+            // 计算参考线位置（仅年级，去掉整体）
+            var gradeVal = summaryData.grade[metricKey];
+            var gradePct = gradeVal !== undefined ? (gradeVal / maxVal * 100).toFixed(1) : null;
+
+            sorted.forEach(item => {
+                var val = item[metricKey];
+                var pct = (val / maxVal * 100).toFixed(1);
+                var displayVal = val + info.suffix;
+
+                var refLines = '';
+                if (gradePct !== null) {
+                    refLines += '<div class="ref-line grade-line" style="left:' + gradePct + '%">' +
+                        '<span class="ref-line-label" style="color:#52c41a">' + gradeVal + '</span>' +
+                        '</div>';
+                }
+
+                var html = '<div class="bar-h-item">' +
+                    '<div class="bar-h-label">' + item.name.replace('高一', '') + '</div>' +
+                    '<div class="bar-h-track">' +
+                    '<div class="bar-h-fill" style="width:' + pct + '%"></div>' +
+                    refLines +
+                    '</div>' +
+                    '<div class="bar-h-value">' + displayVal + '</div>' +
+                    '</div>';
+                container.innerHTML += html;
+            });
+        }
+
+        // 切换视图
+        function switchCompareView(view, btn) {
+            currentView = view;
+            document.querySelectorAll('.view-toggle-btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+
+            // 如果切换到图表且当前是全部，自动切换到平均分
+            if (view === 'chart' && currentMetric === 'all') {
+                currentMetric = 'avg';
+                // 更新标签状态
+                document.querySelectorAll('.metric-tab').forEach(t => {
+                    t.classList.remove('active');
+                    if (t.dataset.metric === 'avg') t.classList.add('active');
+                    // 图表模式下隐藏"全部"标签
+                    if (t.dataset.metric === 'all') t.classList.add('hidden');
+                });
+            } else if (view === 'table') {
+                // 表格模式下显示"全部"标签
+                document.querySelectorAll('.metric-tab').forEach(t => {
+                    if (t.dataset.metric === 'all') t.classList.remove('hidden');
+                });
+            }
+
+            document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+            if (view === 'table') {
+                document.getElementById('compare-table-view').classList.add('active');
+                renderTable();
+            } else {
+                document.getElementById('compare-chart-view').classList.add('active');
+                renderChart();
+            }
+        }
+
+        // 切换指标
+        function switchMetric(metric, btn) {
+            currentMetric = metric;
+            currentSortCol = '';  // 切换指标时重置排序状态
+            document.querySelectorAll('.metric-tab').forEach(t => t.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+
+            // 如果选中全部且当前是图表视图，自动切换回表格
+            if (metric === 'all' && currentView === 'chart') {
+                currentView = 'table';
+                document.querySelectorAll('.view-toggle-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.view-toggle-btn')[0].classList.add('active');
+                document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+                document.getElementById('compare-table-view').classList.add('active');
+                // 表格模式下显示"全部"标签
+                document.querySelectorAll('.metric-tab').forEach(t => {
+                    if (t.dataset.metric === 'all') t.classList.remove('hidden');
+                });
+            }
+
+            if (currentView === 'table') {
+                renderTable();
+            } else {
+                renderChart();
+            }
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            renderTable();
+        });
+
+        function updateNavVisibility() {
+            const headerFixed = document.querySelector('.header-fixed');
+            const reportInfo = document.querySelector('.report-info');
+            const headerHeight = headerFixed ? headerFixed.offsetHeight : 60;
+            const reportInfoHeight = reportInfo ? reportInfo.offsetHeight : 0;
+            const threshold = headerHeight + reportInfoHeight + 16;
+            const activePanel = document.querySelector('.tab-panel.active');
+            const nav = activePanel ? activePanel.querySelector('.section-nav') : null;
+            if (nav) {
+                if (window.scrollY > threshold) {
+                    nav.classList.add('visible');
+                } else {
+                    nav.classList.remove('visible');
+                }
+            }
+        }
+
+        // 筛选下拉
+        function toggleFilter() {
+            var overlay = document.getElementById('filterOverlay');
+            var panel = document.getElementById('filterPanel');
+            var trigger = document.getElementById('classFilterTrigger');
+            var bar = document.querySelector('.filter-bar');
+            var open = overlay.classList.contains('show');
+            if (open) {
+                closeFilter();
+            } else {
+                var rect = bar.getBoundingClientRect();
+                // 只在移动端显示遮罩层
+                if (window.innerWidth <= 430) {
+                    overlay.style.top = rect.bottom + 'px';
+                    overlay.classList.add('show');
+                    // 移动端：fixed定位，通过JS设置位置
+                    panel.style.top = rect.bottom + 'px';
+                    panel.style.left = rect.left + 'px';
+                    panel.style.width = rect.width + 'px';
+                } else {
+                    // PC端：absolute定位，清除JS设置的样式
+                    panel.style.top = '';
+                    panel.style.left = '';
+                    panel.style.width = '';
+                }
+                panel.classList.add('show');
+                trigger.classList.add('open');
+            }
+        }
+        function closeFilter() {
+            var overlay = document.getElementById('filterOverlay');
+            var panel = document.getElementById('filterPanel');
+            overlay.style.top = '0';
+            panel.style.top = '';
+            panel.style.left = '';
+            panel.style.width = '';
+            document.getElementById('filterOverlay').classList.remove('show');
+            document.getElementById('filterPanel').classList.remove('show');
+            document.getElementById('classFilterTrigger').classList.remove('open');
+        }
+        function selectFilter(value, el) {
+            document.querySelectorAll('.dropdown-item').forEach(function(item) { item.classList.remove('selected'); });
+            el.classList.add('selected');
+            // 更新顶部显示
+            document.getElementById('classFilterLabel').textContent = value === '年级' ? '年级' : value.replace('班', '');
+            closeFilter();
+            filterClass(value);
+        }
+
+        // 窗口大小改变时重新定位面板
+        window.addEventListener('resize', function() {
+            var overlay = document.getElementById('filterOverlay');
+            var panel = document.getElementById('filterPanel');
+            if (overlay.classList.contains('show')) {
+                var bar = document.querySelector('.filter-bar');
+                var rect = bar.getBoundingClientRect();
+                overlay.style.top = rect.bottom + 'px';
+                panel.style.top = rect.bottom + 'px';
+                panel.style.left = rect.left + 'px';
+                panel.style.width = rect.width + 'px';
+            }
+        });
+
+        function filterClass(value) {
+            var classPanel = document.getElementById('class-panel');
+            var gradePanel = document.getElementById('grade-panel');
+            if (value === '年级') {
+                classPanel.style.display = 'none';
+                gradePanel.style.display = 'block';
+                // 重新渲染年级表格
+                renderTable();
+                markLowestInGradeColumn('question-panel');
+                markBelowGrade('question-panel');
+            } else {
+                classPanel.style.display = 'block';
+                gradePanel.style.display = 'none';
+            }
+            // 切换后立即更新导航显隐
+            if (typeof updateNavVisibility === 'function') updateNavVisibility();
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-item').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-panel').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.section-nav').forEach(el => el.classList.remove('visible'));
+
+            if (tab === 'class') {
+                document.querySelectorAll('.tab-item')[0].classList.add('active');
+                document.getElementById('class-panel').classList.add('active');
+            } else {
+                document.querySelectorAll('.tab-item')[1].classList.add('active');
+                document.getElementById('grade-panel').classList.add('active');
+            }
+
+            // 切换后立即更新导航显隐
+            if (typeof updateNavVisibility === 'function') updateNavVisibility();
+        }
+
+        function toggleDistView(view, btn) {
+            const parent = btn.parentElement;
+            parent.querySelectorAll('.toggle-btn').forEach(el => el.classList.remove('active'));
+            btn.classList.add('active');
+
+            if (view === 'table') {
+                document.getElementById('dist-chart-view').style.display = 'none';
+                document.getElementById('dist-table-view').style.display = 'block';
+            } else {
+                document.getElementById('dist-chart-view').style.display = 'block';
+                document.getElementById('dist-table-view').style.display = 'none';
+            }
+        }
+
+        function toggleStudents(row) {
+            // 关闭其他已展开的行
+            document.querySelectorAll('.dist-row.active').forEach(activeRow => {
+                if (activeRow !== row) {
+                    activeRow.classList.remove('active');
+                    activeRow.nextElementSibling.classList.remove('show');
+                }
+            });
+            // 切换当前行
+            const expandRow = row.nextElementSibling;
+            const isShow = expandRow.classList.contains('show');
+            if (isShow) {
+                row.classList.remove('active');
+                expandRow.classList.remove('show');
+            } else {
+                row.classList.add('active');
+                expandRow.classList.add('show');
+            }
+        }
+
+        window.toggleQuestion = function(item) {
+            var isActive = item.classList.contains('active');
+            // 关闭所有已展开的题目
+            document.querySelectorAll('.question-item.active').forEach(function(el) {
+                el.classList.remove('active');
+            });
+            // 如果当前题之前未展开，则展开它
+            if (!isActive) {
+                item.classList.add('active');
+            }
+        };
+
+        function toggleUnmaster(badge) {
+            const row = badge.closest('tr');
+            const expandRow = row.nextElementSibling;
+            if (expandRow && expandRow.classList.contains('unmaster-expand-row')) {
+                const isShow = expandRow.classList.contains('show');
+                // 关闭其他已展开的
+                document.querySelectorAll('.unmaster-expand-row.show').forEach(function(el) {
+                    el.classList.remove('show');
+                });
+                if (!isShow) {
+                    expandRow.classList.add('show');
+                }
+            }
+        }
+
+        // 目录导航：点击滚动
+        function scrollToSection(sectionId, navItem) {
+            const section = document.getElementById(sectionId);
+            if (section) {
+                const headerFixed = document.querySelector('.header-fixed');
+                const headerHeight = headerFixed ? headerFixed.offsetHeight : 60;
+                const activePanel = document.querySelector('.tab-panel.active');
+                const nav = activePanel ? activePanel.querySelector('.section-nav') : null;
+                const navHeight = nav && nav.classList.contains('visible') ? nav.offsetHeight : 0;
+                const offsetTop = section.getBoundingClientRect().top + window.pageYOffset - headerHeight - navHeight - 8;
+                window.scrollTo({ top: offsetTop, behavior: 'smooth' });
+            }
+            // 高亮当前导航项
+            const navList = navItem.parentElement;
+            navList.querySelectorAll('.section-nav-item').forEach(el => el.classList.remove('active'));
+            navItem.classList.add('active');
+        }
+
+        // 目录导航：滚动时自动高亮 + 控制导航显隐
+        (function() {
+            const sectionIds = [
+                'section-overview', 'section-distribution', 'section-knowledge', 'section-questions',
+                'section-grade-overview', 'section-grade-compare', 'section-grade-distribution',
+                'section-question-compare', 'section-kp-compare', 'section-answer-detail'
+            ];
+            let ticking = false;
+
+            // 初始化 header 高度 CSS 变量
+            function updateHeaderHeight() {
+                const headerFixed = document.querySelector('.header-fixed');
+                if (headerFixed) {
+                    document.documentElement.style.setProperty('--header-height', headerFixed.offsetHeight + 'px');
+                }
+            }
+            updateHeaderHeight();
+            window.addEventListener('resize', updateHeaderHeight);
+
+
+
+            window.addEventListener('scroll', function() {
+                if (!ticking) {
+                    requestAnimationFrame(function() {
+                        const headerFixed = document.querySelector('.header-fixed');
+                        const headerHeight = headerFixed ? headerFixed.offsetHeight : 60;
+                        const activePanel = document.querySelector('.tab-panel.active');
+                        const nav = activePanel ? activePanel.querySelector('.section-nav') : null;
+                        const navHeight = nav && nav.classList.contains('visible') ? nav.offsetHeight : 0;
+                        const totalOffset = headerHeight + navHeight;
+
+                        // 更新导航显隐
+                        updateNavVisibility();
+
+                        // 自动高亮
+                        let currentId = null;
+                        sectionIds.forEach(function(id) {
+                            const el = document.getElementById(id);
+                            if (el) {
+                                const rect = el.getBoundingClientRect();
+                                if (rect.top <= totalOffset + 20) {
+                                    currentId = id;
+                                }
+                            }
+                        });
+                        if (currentId) {
+                            document.querySelectorAll('.section-nav-item').forEach(function(navItem) {
+                                const target = navItem.getAttribute('onclick');
+                                if (target && target.indexOf(currentId) > -1) {
+                                    navItem.classList.add('active');
+                                } else {
+                                    navItem.classList.remove('active');
+                                }
+                            });
+                        }
+                        ticking = false;
+                    });
+                    ticking = true;
+                }
+            });
+
+            // Tab 切换时也更新导航显隐（已在 switchTab 函数中处理）
+        })();
+
+        // 初始化：页面加载时渲染表格并标红
+        document.addEventListener('DOMContentLoaded', function() {
+            renderTable();
+            // 标红处理（默认显示试题面板）
+            markLowestInGradeColumn('question-panel');
+            markBelowGrade('question-panel');
+        });
+
+        // 切换应答情况对比的tab（试题/知识点）
+        function switchCompareTab(tab, btn) {
+            // 更新tab按钮状态
+            document.querySelectorAll('.compare-tab').forEach(t => t.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            
+            // 切换面板显示
+            document.querySelectorAll('.compare-panel').forEach(p => p.classList.remove('active'));
+            if (tab === 'question') {
+                document.getElementById('question-panel').classList.add('active');
+                // 标红处理
+                markLowestInGradeColumn('question-panel');
+                markBelowGrade('question-panel');
+            } else {
+                document.getElementById('kp-panel').classList.add('active');
+                // 标红处理
+                markLowestInGradeColumn('kp-panel');
+                markBelowGrade('kp-panel');
+            }
+        }
+
+        // 标红年级行最低值（转置后：年级是第1行，找年级行各列最低值已无意义；改为标红年级行中最低得分率的列）
+        function markLowestInGradeColumn(panelId) {
+            const panel = document.getElementById(panelId);
+            if (!panel) return;
+            const table = panel.querySelector('.compare-table');
+            if (!table) return;
+            const rows = table.querySelectorAll('tbody tr');
+            if (rows.length === 0) return;
+
+            // 年级行是 tbody 第1行（index=0）
+            const gradeRow = rows[0];
+            const gradeCells = gradeRow.querySelectorAll('td');
+
+            // 先清除所有标红
+            rows.forEach(row => {
+                row.querySelectorAll('td').forEach(td => td.classList.remove('red-font'));
+            });
+
+            // 找年级行（跳过第1列班级列）中最低值所在列
+            let minValue = Infinity;
+            let minColIndexes = [];
+            for (let i = 1; i < gradeCells.length; i++) {
+                const val = parseFloat(gradeCells[i].textContent);
+                if (!isNaN(val)) {
+                    if (val < minValue) { minValue = val; minColIndexes = [i]; }
+                    else if (val === minValue) { minColIndexes.push(i); }
+                }
+            }
+            minColIndexes.forEach(ci => gradeCells[ci].classList.add('red-font'));
+        }
+
+        // 标红各班低于年级得分率的数值（转置后：按列比较，年级行是 tbody[0]，班级行是 tbody[1+]）
+        function markBelowGrade(panelId) {
+            const panel = document.getElementById(panelId);
+            if (!panel) return;
+            const table = panel.querySelector('.compare-table');
+            if (!table) return;
+            const rows = table.querySelectorAll('tbody tr');
+            if (rows.length < 2) return;
+
+            const gradeCells = rows[0].querySelectorAll('td');
+
+            // 对每个班级行（index 1+）逐列比较
+            for (let r = 1; r < rows.length; r++) {
+                const cells = rows[r].querySelectorAll('td');
+                for (let c = 1; c < cells.length; c++) {
+                    const gradeVal = parseFloat(gradeCells[c] ? gradeCells[c].textContent : NaN);
+                    const classVal = parseFloat(cells[c].textContent);
+                    cells[c].classList.remove('red-font');
+                    if (!isNaN(gradeVal) && !isNaN(classVal) && classVal < gradeVal) {
+                        cells[c].classList.add('red-font');
+                    }
+                }
+            }
+        }
+
+        // 通用对比切换函数
+        function switchCompareTable(tableId, headerId, target) {
+            const header = document.getElementById(headerId);
+            const table = document.getElementById(tableId);
+            if (!table || !header) return;
+            const rows = table.querySelectorAll('tbody tr');
+            const keyMap = { '年级': 'grade', '01班': 'class01', '02班': 'class02', '04班': 'class04' };
+            const dataKey = keyMap[target] || 'grade';
+            header.textContent = target + '得分率';
+            rows.forEach(function(row) {
+                if (row.classList.contains('unmaster-expand-row')) return;
+                const classRateStr = row.getAttribute('data-class');
+                const compareRateStr = row.getAttribute('data-' + dataKey);
+                if (!classRateStr || !compareRateStr) return;
+                const classRateVal = parseFloat(classRateStr);
+                const compareRateVal = parseFloat(compareRateStr);
+                if (isNaN(classRateVal) || isNaN(compareRateVal)) return;
+                const classCell = row.querySelector('.class-rate');
+                const compareCell = row.querySelector('.compare-rate');
+                if (compareCell) {
+                    compareCell.textContent = compareRateVal.toFixed(1) + '%';
+                }
+                if (classCell) {
+                    if (classRateVal > compareRateVal) {
+                        classCell.style.color = '#52c41a';
+                    } else if (classRateVal < compareRateVal) {
+                        classCell.style.color = '#f5222d';
+                    } else {
+                        classCell.style.color = '#333';
+                    }
+                }
+            });
+        }
+
+        // 试题分析筛选器切换
+        function switchQuestionCompare(target) {
+            switchCompareTable('questionTable', 'questionCompareHeader', target);
+        }
+        // 知识点分析筛选器切换
+        function switchKnowledgeCompare(target) {
+            switchCompareTable('knowledgeTable', 'knowledgeCompareHeader', target);
+        }
+        // 初始化
+        switchQuestionCompare('年级');
+        switchKnowledgeCompare('年级');
+    </script>
+
+</body>
+</html>
